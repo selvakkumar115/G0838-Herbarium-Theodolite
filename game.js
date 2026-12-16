@@ -32,9 +32,10 @@ const cancelAlignmentButton = document.getElementById("cancel-alignment");
 const completionOverlay = document.getElementById("level-complete");
 const restartLevelButton = document.getElementById("restart-level");
 const continueLevelButton = document.getElementById("continue-level");
-const returnLevelOneButton = document.getElementById("return-level-one");
+const returnPreviousLevelButton = document.getElementById("return-previous-level");
 const levelOneButton = document.getElementById("level-one-button");
 const levelTwoButton = document.getElementById("level-two-button");
+const levelThreeButton = document.getElementById("level-three-button");
 const completionKicker = document.getElementById("completion-kicker");
 const completionTitle = document.getElementById("completion-title");
 const completionCopy = document.getElementById("completion-copy");
@@ -52,15 +53,16 @@ if (
   !(contaminationOutput instanceof HTMLOutputElement) ||
   !(railContaminationRow instanceof HTMLElement) ||
   !(railContaminationCountOutput instanceof HTMLOutputElement) ||
-  !(contaminationMeter instanceof HTMLMeterElement) ||
+  !(contaminationMeter instanceof HTMLElement) ||
   !(confirmAlignmentButton instanceof HTMLButtonElement) ||
   !(cancelAlignmentButton instanceof HTMLButtonElement) ||
   !(completionOverlay instanceof HTMLElement) ||
   !(restartLevelButton instanceof HTMLButtonElement) ||
   !(continueLevelButton instanceof HTMLButtonElement) ||
-  !(returnLevelOneButton instanceof HTMLButtonElement) ||
+  !(returnPreviousLevelButton instanceof HTMLButtonElement) ||
   !(levelOneButton instanceof HTMLButtonElement) ||
   !(levelTwoButton instanceof HTMLButtonElement) ||
+  !(levelThreeButton instanceof HTMLButtonElement) ||
   !(completionKicker instanceof HTMLElement) ||
   !(completionTitle instanceof HTMLElement) ||
   !(completionCopy instanceof HTMLElement)
@@ -99,15 +101,43 @@ const levelTwoNodes = [
   { id: "L2-05", charge: "positive", x: 735, y: 150, radius: 15 },
   { id: "L2-06", charge: "negative", x: 850, y: 300, radius: 15 }
 ];
-const levels = {
-  1: { nodes: levelOneNodes, requiredRails: 2 },
-  2: { nodes: levelTwoNodes, requiredRails: 3 }
-};
-const sporeSources = [
+const levelThreeNodes = [
+  { id: "L3-01", charge: "positive", x: 110, y: 120, radius: 15 },
+  { id: "L3-02", charge: "negative", x: 340, y: 280, radius: 15 },
+  { id: "L3-03", charge: "positive", x: 370, y: 105, radius: 15 },
+  { id: "L3-04", charge: "negative", x: 595, y: 280, radius: 15 },
+  { id: "L3-05", charge: "positive", x: 610, y: 120, radius: 15 },
+  { id: "L3-06", charge: "negative", x: 835, y: 280, radius: 15 },
+  { id: "L3-07", charge: "positive", x: 850, y: 115, radius: 15 },
+  { id: "L3-08", charge: "negative", x: 120, y: 330, radius: 15 }
+];
+const levelTwoSporeSources = [
   { x: 480, amplitudeX: 420, y: 200, amplitudeY: 62, speed: 0.00072, phase: 0.2, radius: 9 },
   { x: 480, amplitudeX: 390, y: 320, amplitudeY: 58, speed: 0.00053, phase: 2.4, radius: 8 },
   { x: 480, amplitudeX: 330, y: 115, amplitudeY: 35, speed: 0.00081, phase: 4.1, radius: 7 }
 ];
+const levelThreeSporeSources = [
+  { x: 480, amplitudeX: 425, y: 135, amplitudeY: 42, speed: 0.00039, phase: 0.2, radius: 8 },
+  { x: 480, amplitudeX: 410, y: 210, amplitudeY: 48, speed: 0.00053, phase: 1.8, radius: 8 },
+  { x: 480, amplitudeX: 420, y: 292, amplitudeY: 45, speed: 0.00047, phase: 3.4, radius: 9 },
+  { x: 480, amplitudeX: 390, y: 370, amplitudeY: 34, speed: 0.00062, phase: 4.7, radius: 7 },
+  { x: 480, amplitudeX: 360, y: 242, amplitudeY: 92, speed: 0.00034, phase: 5.8, radius: 8 }
+];
+const levels = {
+  1: { nodes: levelOneNodes, requiredRails: 2, alignmentToleranceDegrees: 3, sporeSources: [] },
+  2: {
+    nodes: levelTwoNodes,
+    requiredRails: 3,
+    alignmentToleranceDegrees: 3,
+    sporeSources: levelTwoSporeSources
+  },
+  3: {
+    nodes: levelThreeNodes,
+    requiredRails: 4,
+    alignmentToleranceDegrees: 1.5,
+    sporeSources: levelThreeSporeSources
+  }
+};
 const railCollisionMargin = 8;
 const railRecoveryDelay = 900;
 let nodes = levelOneNodes;
@@ -371,6 +401,58 @@ function drawPlatforms() {
   });
 }
 
+function drawSuspendedChasms(time) {
+  const chasms = [
+    { x: 224, top: 178, width: 52, bridgeY: 294 },
+    { x: 448, top: 166, width: 56, bridgeY: 276 },
+    { x: 684, top: 182, width: 54, bridgeY: 302 }
+  ];
+
+  chasms.forEach((chasm, index) => {
+    const depth = context.createLinearGradient(0, chasm.top, 0, 435);
+    depth.addColorStop(0, "rgba(12, 24, 19, 0.94)");
+    depth.addColorStop(0.65, "rgba(18, 38, 29, 0.82)");
+    depth.addColorStop(1, "rgba(107, 157, 105, 0.22)");
+    context.fillStyle = depth;
+    context.beginPath();
+    context.moveTo(chasm.x + 7, chasm.top);
+    context.lineTo(chasm.x + chasm.width - 6, chasm.top);
+    context.lineTo(chasm.x + chasm.width, 435);
+    context.lineTo(chasm.x, 435);
+    context.closePath();
+    context.fill();
+
+    context.strokeStyle = "rgba(177, 221, 143, 0.7)";
+    context.lineWidth = 2;
+    context.beginPath();
+    context.moveTo(chasm.x + 7, chasm.top);
+    context.lineTo(chasm.x, 435);
+    context.moveTo(chasm.x + chasm.width - 6, chasm.top);
+    context.lineTo(chasm.x + chasm.width, 435);
+    context.stroke();
+
+    const bridgeY = chasm.bridgeY;
+    context.strokeStyle = "rgba(214, 225, 160, 0.64)";
+    context.lineWidth = 1.5;
+    context.beginPath();
+    context.moveTo(chasm.x + 7, chasm.top - 22);
+    context.lineTo(chasm.x + 7, bridgeY);
+    context.moveTo(chasm.x + chasm.width - 6, chasm.top - 22);
+    context.lineTo(chasm.x + chasm.width - 6, bridgeY);
+    context.stroke();
+    context.fillStyle = "#798b62";
+    context.fillRect(chasm.x - 12, bridgeY, chasm.width + 24, 7);
+    context.fillStyle = "#c1d58d";
+    context.fillRect(chasm.x - 12, bridgeY, chasm.width + 24, 2);
+
+    const moteY = chasm.top + ((time / 24 + index * 73) % (435 - chasm.top));
+    context.fillStyle = "rgba(214, 239, 151, 0.5)";
+    context.beginPath();
+    context.arc(chasm.x + chasm.width / 2, moteY, 2, 0, Math.PI * 2);
+    context.fill();
+  });
+}
+
 function drawEnvironmentalDetails() {
   context.fillStyle = "rgba(225, 238, 190, 0.55)";
   [
@@ -579,7 +661,8 @@ function isLaserAligned() {
     Math.sin(laserAlignment.angle - targetAngle),
     Math.cos(laserAlignment.angle - targetAngle)
   );
-  return Math.abs(angleDifference) <= (3 * Math.PI) / 180;
+  const tolerance = (levels[currentLevel].alignmentToleranceDegrees * Math.PI) / 180;
+  return Math.abs(angleDifference) <= tolerance;
 }
 
 function getAlignmentPreviewEnd(startNode, targetNode) {
@@ -610,13 +693,14 @@ function distanceToSegment(point, start, end) {
 }
 
 function updateSporePositions(time) {
-  if (currentLevel !== 2) {
+  const levelSporeSources = levels[currentLevel].sporeSources;
+  if (levelSporeSources.length === 0) {
     sporePositions = [];
     sporeInterfering = false;
     return;
   }
 
-  sporePositions = sporeSources.map((spore) => ({
+  sporePositions = levelSporeSources.map((spore) => ({
     x: spore.x + Math.sin(time * spore.speed + spore.phase) * spore.amplitudeX,
     y: spore.y + Math.sin(time * spore.speed * 0.8 + spore.phase + 1.1) * spore.amplitudeY,
     radius: spore.radius
@@ -635,7 +719,7 @@ function updateSporePositions(time) {
 
 function updateRailContamination(time) {
   completedRails.forEach((rail) => {
-    if (currentLevel !== 2) {
+    if (currentLevel === 1) {
       rail.sporeContact = false;
       rail.contaminatedUntil = 0;
       rail.contaminated = false;
@@ -835,6 +919,7 @@ function renderScene(time = 0) {
   drawBackground();
   drawGlasshouse();
   drawPlatforms();
+  if (currentLevel === 3) drawSuspendedChasms(time);
   drawPlant(115, 429, 1.3, "#668f5b", "wide");
   drawPlant(348, 416, 1.05, "#7ca768", "slim");
   drawPlant(645, 433, 1.2, "#719b61", "wide");
@@ -1005,7 +1090,7 @@ function updateHud(time = performance.now()) {
       : alignmentMessage;
   let contaminationMessage = "No spores in this level.";
   let contaminationState = "clear";
-  if (currentLevel === 2) {
+  if (currentLevel >= 2) {
     const contactingRails = contaminatedRails.filter((rail) => rail.sporeContact);
     if (contaminatedRailCount > 0 && contactingRails.length > 0) {
       const railNames = contactingRails
@@ -1061,8 +1146,8 @@ function updateHud(time = performance.now()) {
     contaminationOutput.value = contaminationMessage;
     displayedContamination = contaminationMessage;
   }
-  contaminationRow.hidden = currentLevel !== 2;
-  railContaminationRow.hidden = currentLevel !== 2;
+  contaminationRow.hidden = currentLevel < 2;
+  railContaminationRow.hidden = currentLevel < 2;
   if (displayedRailContaminationCount !== railContaminationCount) {
     railContaminationCountOutput.value = railContaminationCount;
     displayedRailContaminationCount = railContaminationCount;
@@ -1081,6 +1166,9 @@ function updateHud(time = performance.now()) {
   levelTwoButton.disabled = unlockedLevel < 2;
   levelTwoButton.textContent = unlockedLevel < 2 ? "Level 2 (Locked)" : "Level 2";
   levelTwoButton.setAttribute("aria-pressed", String(currentLevel === 2));
+  levelThreeButton.disabled = unlockedLevel < 3;
+  levelThreeButton.textContent = unlockedLevel < 3 ? "Level 3 (Locked)" : "Level 3";
+  levelThreeButton.setAttribute("aria-pressed", String(currentLevel === 3));
   if (displayedTutorial !== tutorialInstruction) {
     tutorialOutput.value = tutorialInstruction;
     displayedTutorial = tutorialInstruction;
@@ -1119,19 +1207,25 @@ function getTutorialInstruction() {
     if (!validation.valid) {
       return "Invalid charge pair. Cancel and select opposite-charge nodes.";
     }
-    if (currentLevel === 2 && sporeInterfering) {
+    if (currentLevel >= 2 && sporeInterfering) {
       return "Spore drift crosses the beam. Wait until the path clears to confirm.";
     }
     return laserAlignment.aligned
-      ? "Aligned! Create the rail to complete this step."
+      ? currentLevel === 3
+        ? "Precisely aligned within 1.5°. Create the rail to complete this step."
+        : "Aligned! Create the rail to complete this step."
       : "Step 3: Move the pointer onto the target node to align the beam.";
   }
 
   if (completedRails.length === 0) {
     if (selectedNodeIds.length === 0) {
-      return currentLevel === 2
-        ? "Level 2: Build 3 valid rails. Select opposite-charge nodes and watch the moving spores."
-        : "Step 1: Select one positive node and one negative node.";
+      if (currentLevel === 2) {
+        return "Level 2: Build 3 valid rails. Select opposite-charge nodes and watch the moving spores.";
+      }
+      if (currentLevel === 3) {
+        return "Level 3: Build 4 valid rails in the suspended greenhouse. Align within 1.5° and watch five spore lanes.";
+      }
+      return "Step 1: Select one positive node and one negative node.";
     }
     if (selectedNodeIds.length === 1) {
       const selectedNode = nodes.find((node) => node.id === selectedNodeIds[0]);
@@ -1261,7 +1355,7 @@ function confirmLaserAlignment() {
     alignmentMessage = validation.message;
     return;
   }
-  if (currentLevel === 2 && sporeInterfering) {
+  if (currentLevel >= 2 && sporeInterfering) {
     interactionMessage = "Spore drift is contaminating the beam. Wait for a clear window.";
     alignmentMessage = "Spore drift crosses the beam. Wait until the path clears.";
     return;
@@ -1290,22 +1384,34 @@ function confirmLaserAlignment() {
 }
 
 function completeCurrentLevel() {
-  if (currentLevel === 1) unlockedLevel = 2;
+  if (currentLevel < 3) unlockedLevel = Math.max(unlockedLevel, currentLevel + 1);
   levelComplete = true;
   laserAlignment.active = false;
   laserAlignment.aligned = false;
   theodolite.selected = false;
   completionOverlay.hidden = false;
   completionKicker.textContent = `LEVEL ${currentLevel} COMPLETE`;
-  completionTitle.textContent = currentLevel === 1
-    ? "The conservatory is connected!"
-    : "The drifting spores are outpaced!";
-  completionCopy.textContent = currentLevel === 1
-    ? "You built both straight, opposite-charge viaduct rails."
-    : "You built three valid viaduct rails while navigating the moving spore drift.";
+  completionTitle.textContent = [
+    "",
+    "The conservatory is connected!",
+    "The drifting spores are outpaced!",
+    "The suspended viaducts are complete!"
+  ][currentLevel];
+  completionCopy.textContent = [
+    "",
+    "You built both straight, opposite-charge viaduct rails.",
+    "You built three valid viaduct rails while navigating the moving spore drift.",
+    "You built four valid viaducts in the suspended-chasm greenhouse while navigating five spore lanes."
+  ][currentLevel];
   restartLevelButton.textContent = `Restart Level ${currentLevel}`;
-  continueLevelButton.hidden = currentLevel !== 1;
-  returnLevelOneButton.hidden = currentLevel !== 2;
+  continueLevelButton.hidden = currentLevel >= 3;
+  if (currentLevel < 3) {
+    continueLevelButton.textContent = `Continue to Level ${currentLevel + 1}`;
+  }
+  returnPreviousLevelButton.hidden = currentLevel === 1;
+  if (currentLevel > 1) {
+    returnPreviousLevelButton.textContent = `Return to Level ${currentLevel - 1}`;
+  }
   interactionMessage = `Level ${currentLevel} complete. All required viaducts are connected.`;
   alignmentMessage = `Objective complete — all ${levels[currentLevel].requiredRails} rails are built.`;
   updateHud();
@@ -1480,10 +1586,11 @@ canvas.addEventListener("pointerdown", (event) => {
 confirmAlignmentButton.addEventListener("click", confirmLaserAlignment);
 cancelAlignmentButton.addEventListener("click", cancelLaserAlignment);
 restartLevelButton.addEventListener("click", restartCurrentLevel);
-continueLevelButton.addEventListener("click", () => startLevel(2));
-returnLevelOneButton.addEventListener("click", () => startLevel(1));
+continueLevelButton.addEventListener("click", () => startLevel(currentLevel + 1));
+returnPreviousLevelButton.addEventListener("click", () => startLevel(currentLevel - 1));
 levelOneButton.addEventListener("click", () => startLevel(1));
 levelTwoButton.addEventListener("click", () => startLevel(2));
+levelThreeButton.addEventListener("click", () => startLevel(3));
 window.addEventListener("resize", resizeCanvas);
 resizeCanvas();
 updateHud();

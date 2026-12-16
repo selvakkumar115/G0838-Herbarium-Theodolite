@@ -6,4 +6,4 @@ A lightweight browser game project built with HTML5, CSS3, vanilla JavaScript, a
 
 Open `index.html` in a modern web browser. No build step or package installation is required.
 
-Levels 1 and 2 are playable. Level 1 teaches straight, opposite-charge rail alignment and unlocks Level 2. Level 2 adds six botanical nodes and moving spore drift; spores crossing an aiming beam temporarily prevent rail confirmation, and spores crossing built rails disable those links until the drift clears and the recovery delay expires. Use the contamination HUD meter to track disabled rails. Level 1 has no spore effects.
+Levels 1 through 3 are playable. Complete each level to unlock the next. Level 1 teaches straight, opposite-charge rail alignment. Level 2 adds moving spore drift and temporary rail contamination. Level 3 adds eight charged nodes, three suspended chasms, five spore lanes, and a tighter 1.5-degree alignment tolerance. Use the contamination HUD meter to track temporarily disabled rails; a clear path for 0.9 seconds restores them. Level 1 has no spore effects.
