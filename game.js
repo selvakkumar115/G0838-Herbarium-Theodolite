@@ -19,8 +19,12 @@ const selectedNodeOutput = document.getElementById("selected-node");
 const railCountOutput = document.getElementById("rail-count");
 const interactionOutput = document.getElementById("interaction-status");
 const alignmentOutput = document.getElementById("alignment-status");
+const levelProgressOutput = document.getElementById("level-progress");
+const tutorialOutput = document.getElementById("tutorial-instruction");
 const confirmAlignmentButton = document.getElementById("confirm-alignment");
 const cancelAlignmentButton = document.getElementById("cancel-alignment");
+const completionOverlay = document.getElementById("level-complete");
+const restartLevelButton = document.getElementById("restart-level");
 
 if (
   !(positionOutput instanceof HTMLOutputElement) ||
@@ -28,8 +32,12 @@ if (
   !(railCountOutput instanceof HTMLOutputElement) ||
   !(interactionOutput instanceof HTMLOutputElement) ||
   !(alignmentOutput instanceof HTMLOutputElement) ||
+  !(levelProgressOutput instanceof HTMLOutputElement) ||
+  !(tutorialOutput instanceof HTMLOutputElement) ||
   !(confirmAlignmentButton instanceof HTMLButtonElement) ||
-  !(cancelAlignmentButton instanceof HTMLButtonElement)
+  !(cancelAlignmentButton instanceof HTMLButtonElement) ||
+  !(completionOverlay instanceof HTMLElement) ||
+  !(restartLevelButton instanceof HTMLButtonElement)
 ) {
   throw new Error("Required game HUD output elements were not found.");
 }
@@ -48,6 +56,7 @@ const theodolite = { x: 718, y: 370, selected: false };
 const aimPoint = { x: 850, y: 220 };
 const laserAlignment = { active: false, angle: 0, aligned: false };
 const completedRails = [];
+const levelOneObjective = { requiredRails: 2, complete: false };
 const selectedNodeIds = [];
 let hoveredNodeId = null;
 const nodes = [
@@ -80,6 +89,9 @@ let displayedNodeSelection = "";
 let displayedRailCount = "";
 let displayedInteraction = "";
 let displayedAlignment = "";
+let displayedLevelProgress = "";
+let displayedTutorial = "";
+let levelComplete = false;
 
 function drawBackground() {
   const sky = context.createLinearGradient(0, 0, 0, sceneHeight);
@@ -775,6 +787,10 @@ function updateHud() {
     .map((id) => nodes.find((node) => node.id === id))
     .map((node) => `${node.id} · ${node.charge.toUpperCase()}`)
     .join(" → ") || "None";
+  const levelProgress =
+    `${Math.min(completedRails.length, levelOneObjective.requiredRails)} / ` +
+    `${levelOneObjective.requiredRails} required rails`;
+  const tutorialInstruction = getTutorialInstruction();
   if (displayedPosition !== position) {
     positionOutput.value = position;
     displayedPosition = position;
@@ -788,6 +804,14 @@ function updateHud() {
     railCountOutput.value = railCount;
     displayedRailCount = railCount;
   }
+  if (displayedLevelProgress !== levelProgress) {
+    levelProgressOutput.value = levelProgress;
+    displayedLevelProgress = levelProgress;
+  }
+  if (displayedTutorial !== tutorialInstruction) {
+    tutorialOutput.value = tutorialInstruction;
+    displayedTutorial = tutorialInstruction;
+  }
   if (displayedInteraction !== interactionMessage) {
     interactionOutput.value = interactionMessage;
     displayedInteraction = interactionMessage;
@@ -799,7 +823,7 @@ function updateHud() {
   const validation = laserAlignment.active ? validateSelectedConnection() : null;
   alignmentOutput.dataset.state = laserAlignment.active
     ? validation.valid ? laserAlignment.aligned ? "valid" : "aiming" : "invalid"
-    : alignmentMessage.startsWith("Rail connection confirmed") ? "valid" : "idle";
+    : levelComplete || alignmentMessage.startsWith("Rail connection confirmed") ? "valid" : "idle";
   confirmAlignmentButton.disabled = !laserAlignment.active ||
     !laserAlignment.aligned ||
     !validation.valid ||
@@ -807,7 +831,53 @@ function updateHud() {
   cancelAlignmentButton.disabled = !laserAlignment.active;
 }
 
+function getTutorialInstruction() {
+  if (levelOneObjective.complete) {
+    return "Tutorial complete. Restart Level 1 to practice the alignment steps again.";
+  }
+
+  if (laserAlignment.active) {
+    const validation = validateSelectedConnection();
+    if (!validation.valid) {
+      return "Invalid charge pair. Cancel and select opposite-charge nodes.";
+    }
+    return laserAlignment.aligned
+      ? "Aligned! Create the rail to complete this step."
+      : "Step 3: Move the pointer onto the target node to align the beam.";
+  }
+
+  if (completedRails.length === 0) {
+    if (selectedNodeIds.length === 0) {
+      return "Step 1: Select one positive node and one negative node.";
+    }
+    if (selectedNodeIds.length === 1) {
+      const selectedNode = nodes.find((node) => node.id === selectedNodeIds[0]);
+      const neededCharge = selectedNode.charge === "positive" ? "negative" : "positive";
+      return `Step 1: Select a ${neededCharge} node to pair with ${selectedNode.id}.`;
+    }
+    if (!validateSelectedConnection().valid) {
+      return "Those nodes have the same charge. Deselect one and choose opposite charges.";
+    }
+    return "Step 2: Click the theodolite to begin the first alignment.";
+  }
+
+  if (selectedNodeIds.length === 0) {
+    return "Rail 1 of 2 complete. Select an unconnected positive and negative node.";
+  }
+  if (selectedNodeIds.length === 1) {
+    const selectedNode = nodes.find((node) => node.id === selectedNodeIds[0]);
+    const neededCharge = selectedNode.charge === "positive" ? "negative" : "positive";
+    return `Rail 1 of 2 complete. Select an unconnected ${neededCharge} node.`;
+  }
+  if (!validateSelectedConnection().valid) {
+    return "This pair would repeat a charge in its rail network. Choose a different pair.";
+  }
+  return "Rail 1 of 2 complete. Click the theodolite to align the second rail.";
+}
+
 function updatePlayer(deltaTime) {
+  if (levelComplete) return;
+
   let horizontal = 0;
   let vertical = 0;
   if (movementKeys.has("a") || movementKeys.has("arrowleft")) horizontal -= 1;
@@ -899,7 +969,7 @@ function beginLaserAlignment() {
 }
 
 function confirmLaserAlignment() {
-  if (!laserAlignment.active) return;
+  if (!laserAlignment.active || levelComplete) return;
 
   const [startNode, targetNode] = getSelectedNodes();
   const validation = validateRailConnection(startNode, targetNode);
@@ -915,11 +985,53 @@ function confirmLaserAlignment() {
     targetId: targetNode.id,
     createdAt: performance.now()
   });
+  selectedNodeIds.length = 0;
   laserAlignment.active = false;
   laserAlignment.aligned = false;
   theodolite.selected = false;
   interactionMessage = `Rail created: ${startNode.id} to ${targetNode.id}.`;
   alignmentMessage = `Rail connection confirmed between ${startNode.id} and ${targetNode.id}.`;
+
+  if (completedRails.length >= levelOneObjective.requiredRails) {
+    completeLevelOne();
+  }
+}
+
+function completeLevelOne() {
+  levelOneObjective.complete = true;
+  levelComplete = true;
+  laserAlignment.active = false;
+  laserAlignment.aligned = false;
+  theodolite.selected = false;
+  completionOverlay.hidden = false;
+  interactionMessage = "Level 1 complete. All required viaducts are connected.";
+  alignmentMessage = "Objective complete — both rails are built.";
+}
+
+function restartLevelOne() {
+  completedRails.length = 0;
+  selectedNodeIds.length = 0;
+  levelOneObjective.complete = false;
+  levelComplete = false;
+  laserAlignment.active = false;
+  laserAlignment.angle = 0;
+  laserAlignment.aligned = false;
+  theodolite.selected = false;
+  aimPoint.x = 850;
+  aimPoint.y = 220;
+  player.x = 425;
+  player.y = 416;
+  player.facing = 1;
+  player.moving = false;
+  player.walkPhase = 0;
+  movementKeys.clear();
+  hoveredNodeId = null;
+  canvas.style.cursor = "default";
+  completionOverlay.hidden = true;
+  interactionMessage = "Click the instrument to select it.";
+  alignmentMessage = "Select two nodes, then click the theodolite.";
+  updateHud();
+  renderScene();
 }
 
 function cancelLaserAlignment() {
@@ -975,6 +1087,8 @@ window.addEventListener("keyup", (event) => {
 });
 window.addEventListener("blur", () => movementKeys.clear());
 canvas.addEventListener("pointermove", (event) => {
+  if (levelComplete) return;
+
   const point = getCanvasPoint(event);
   const hoveredNode = findNodeAt(point);
   hoveredNodeId = hoveredNode ? hoveredNode.id : null;
@@ -1003,7 +1117,7 @@ canvas.addEventListener("pointerleave", () => {
   canvas.style.cursor = theodolite.selected ? "crosshair" : "default";
 });
 canvas.addEventListener("pointerdown", (event) => {
-  if (event.button !== 0) return;
+  if (event.button !== 0 || levelComplete) return;
 
   const point = getCanvasPoint(event);
   const clickedNode = findNodeAt(point);
@@ -1053,6 +1167,7 @@ canvas.addEventListener("pointerdown", (event) => {
 });
 confirmAlignmentButton.addEventListener("click", confirmLaserAlignment);
 cancelAlignmentButton.addEventListener("click", cancelLaserAlignment);
+restartLevelButton.addEventListener("click", restartLevelOne);
 window.addEventListener("resize", resizeCanvas);
 resizeCanvas();
 updateHud();

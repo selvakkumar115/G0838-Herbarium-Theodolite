@@ -11,16 +11,28 @@
   <body>
     <main class="game">
       <h1>HERBARIUM THEODOLITE</h1>
-      <canvas id="game-canvas" width="960" height="540" aria-label="Game canvas">
-        Your browser does not support the HTML canvas element.
-      </canvas>
+      <div class="canvas-frame">
+        <canvas id="game-canvas" width="960" height="540" aria-label="Game canvas">
+          Your browser does not support the HTML canvas element.
+        </canvas>
+        <section id="level-complete" class="level-complete" aria-labelledby="completion-title" hidden>
+          <div class="completion-card">
+            <p class="completion-kicker">LEVEL 1 COMPLETE</p>
+            <h2 id="completion-title">The conservatory is connected!</h2>
+            <p>You built both straight, opposite-charge viaduct rails.</p>
+            <button id="restart-level" type="button">Restart Level 1</button>
+          </div>
+        </section>
+      </div>
       <section class="hud" aria-label="Game status">
         <div class="hud-readouts">
           <p>Position: <output id="player-position">425, 416</output></p>
           <p>Selected nodes: <output id="selected-node">None</output></p>
           <p>Completed rails: <output id="rail-count">0</output></p>
+          <p>Level 1 objective: <output id="level-progress">0 / 2 rails</output></p>
           <p>Theodolite: <output id="interaction-status" aria-live="polite">Click the instrument to select it.</output></p>
           <p>Alignment: <output id="alignment-status" aria-live="polite">Select two nodes, then click the theodolite.</output></p>
+          <p>Tutorial: <output id="tutorial-instruction" aria-live="polite">Step 1: Select one positive and one negative node.</output></p>
         </div>
         <div class="alignment-controls">
           <button id="confirm-alignment" type="button" disabled>Create rail</button>

@@ -6,4 +6,4 @@ A lightweight browser game project built with HTML5, CSS3, vanilla JavaScript, a
 
 Open `index.html` in a modern web browser. No build step or package installation is required.
 
-The current scaffold sets up the game screen and Canvas; gameplay and levels have not been added yet.
+Level 1 is a playable tutorial: select opposite-charge nodes, align a straight rail with the theodolite, and create two valid rails to complete the objective. Other levels and moving spore contamination have not been added yet.
