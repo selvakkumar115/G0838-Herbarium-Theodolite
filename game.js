@@ -38,7 +38,8 @@ const movementSpeed = 190;
 const playerBounds = { left: 28, right: 932, top: 76, bottom: 430 };
 const theodolite = { x: 718, y: 370, selected: false };
 const aimPoint = { x: 850, y: 220 };
-let selectedNodeId = null;
+const selectedNodeIds = [];
+let hoveredNodeId = null;
 const nodes = [
   { id: "N-01", charge: "positive", x: 190, y: 180, radius: 15 },
   { id: "N-02", charge: "negative", x: 390, y: 265, radius: 15 },
@@ -320,7 +321,8 @@ function drawEnvironmentalDetails() {
 
 function drawEnergyNode(node, time) {
   const style = chargeStyles[node.charge];
-  const selected = node.id === selectedNodeId;
+  const selected = selectedNodeIds.includes(node.id);
+  const hovered = node.id === hoveredNodeId;
   const pulse = 0.5 + Math.sin(time / 430 + node.x) * 0.5;
   const glowRadius = node.radius * 2.5 + pulse * 7;
   const glow = context.createRadialGradient(node.x, node.y, 2, node.x, node.y, glowRadius);
@@ -373,14 +375,22 @@ function drawEnergyNode(node, time) {
   context.textBaseline = "middle";
   context.fillText(style.symbol, node.x, node.y + 1);
 
-  if (selected) {
+  if (selected || hovered) {
     context.save();
-    context.setLineDash([4, 4]);
-    context.lineDashOffset = -time / 70;
-    context.strokeStyle = "#f4f0ce";
+    context.setLineDash(selected ? [4, 4] : []);
+    context.lineDashOffset = selected ? -time / 70 : 0;
+    context.shadowColor = style.color;
+    context.shadowBlur = hovered ? 12 : 0;
+    context.strokeStyle = selected ? "#f4f0ce" : "#ffffff";
     context.lineWidth = 2;
     context.beginPath();
-    context.arc(node.x, node.y, node.radius + 12 + pulse * 2, 0, Math.PI * 2);
+    context.arc(
+      node.x,
+      node.y,
+      node.radius + (selected ? 12 + pulse * 2 : 8),
+      0,
+      Math.PI * 2
+    );
     context.stroke();
     context.restore();
   }
@@ -388,8 +398,10 @@ function drawEnergyNode(node, time) {
   const labelY = node.y - 57;
   context.fillStyle = "rgba(17, 30, 24, 0.84)";
   context.fillRect(node.x - 46, labelY, 92, 32);
-  context.strokeStyle = selected ? "#f4f0ce" : "rgba(205, 222, 191, 0.42)";
-  context.lineWidth = selected ? 1.5 : 1;
+  context.strokeStyle = selected
+    ? "#f4f0ce"
+    : hovered ? style.color : "rgba(205, 222, 191, 0.42)";
+  context.lineWidth = selected || hovered ? 1.5 : 1;
   context.strokeRect(node.x - 46, labelY, 92, 32);
   context.font = "600 10px 'Segoe UI', sans-serif";
   context.fillStyle = "#e6ecd9";
@@ -556,10 +568,10 @@ function drawPlayer() {
 
 function updateHud() {
   const position = `${Math.round(player.x)}, ${Math.round(player.y)}`;
-  const selectedNode = nodes.find((node) => node.id === selectedNodeId);
-  const nodeSelection = selectedNode
-    ? `${selectedNode.id} · ${selectedNode.charge.toUpperCase()}`
-    : "None";
+  const nodeSelection = selectedNodeIds
+    .map((id) => nodes.find((node) => node.id === id))
+    .map((node) => `${node.id} · ${node.charge.toUpperCase()}`)
+    .join(" → ") || "None";
   if (displayedPosition !== position) {
     positionOutput.value = position;
     displayedPosition = position;
@@ -621,6 +633,10 @@ function updateCursor(point) {
     : theodolite.selected ? "crosshair" : "default";
 }
 
+function getNodeDescription(node) {
+  return `${node.id} (${chargeStyles[node.charge].symbol})`;
+}
+
 function resizeCanvas() {
   const pixelRatio = window.devicePixelRatio || 1;
   const pixelWidth = Math.max(1, Math.round(canvas.clientWidth * pixelRatio));
@@ -665,11 +681,17 @@ window.addEventListener("keyup", (event) => {
 window.addEventListener("blur", () => movementKeys.clear());
 canvas.addEventListener("pointermove", (event) => {
   const point = getCanvasPoint(event);
+  const hoveredNode = findNodeAt(point);
+  hoveredNodeId = hoveredNode ? hoveredNode.id : null;
   if (theodolite.selected) {
     aimPoint.x = Math.max(0, Math.min(sceneWidth, point.x));
     aimPoint.y = Math.max(0, Math.min(sceneHeight, point.y));
   }
   updateCursor(point);
+});
+canvas.addEventListener("pointerleave", () => {
+  hoveredNodeId = null;
+  canvas.style.cursor = theodolite.selected ? "crosshair" : "default";
 });
 canvas.addEventListener("pointerdown", (event) => {
   if (event.button !== 0) return;
@@ -677,23 +699,31 @@ canvas.addEventListener("pointerdown", (event) => {
   const point = getCanvasPoint(event);
   const clickedNode = findNodeAt(point);
   if (clickedNode) {
-    if (selectedNodeId === clickedNode.id) {
-      selectedNodeId = null;
-      interactionMessage = "Node selection cleared.";
+    const selectedIndex = selectedNodeIds.indexOf(clickedNode.id);
+    if (selectedIndex !== -1) {
+      selectedNodeIds.splice(selectedIndex, 1);
+      const remainingNode = nodes.find((node) => selectedNodeIds.includes(node.id));
+      interactionMessage = remainingNode
+        ? `${clickedNode.id} deselected. ${remainingNode.id} remains selected.`
+        : `${clickedNode.id} deselected. No nodes selected.`;
+    } else if (selectedNodeIds.length === 2) {
+      interactionMessage = "Two nodes already selected. Deselect one before choosing another.";
     } else {
-      selectedNodeId = clickedNode.id;
+      selectedNodeIds.push(clickedNode.id);
       theodolite.selected = false;
-      interactionMessage = `${clickedNode.id} selected · ${clickedNode.charge} charge.`;
+      interactionMessage = selectedNodeIds.length === 1
+        ? `${clickedNode.id} selected · ${clickedNode.charge} charge. Select one more node.`
+        : `Two nodes selected: ${selectedNodeIds.map((id) => getNodeDescription(nodes.find((node) => node.id === id))).join(" and ")}.`;
     }
   } else if (isTheodoliteAt(point)) {
-    selectedNodeId = null;
+    selectedNodeIds.length = 0;
     theodolite.selected = !theodolite.selected;
     interactionMessage = theodolite.selected
       ? "Selected — move the pointer to aim."
       : "Theodolite deselected.";
-  } else if (theodolite.selected || selectedNodeId !== null) {
+  } else if (theodolite.selected || selectedNodeIds.length > 0) {
     theodolite.selected = false;
-    selectedNodeId = null;
+    selectedNodeIds.length = 0;
     interactionMessage = "Selection cleared.";
   }
   updateCursor(point);
