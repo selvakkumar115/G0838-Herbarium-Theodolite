@@ -40,6 +40,10 @@
           <p>Theodolite: <output id="interaction-status" aria-live="polite">Click the instrument to select it.</output></p>
           <p>Alignment: <output id="alignment-status" aria-live="polite">Select two nodes, then click the theodolite.</output></p>
           <p id="contamination-row" hidden>Contamination: <output id="contamination-status" aria-live="polite">No spores in this level.</output></p>
+          <p id="rail-contamination-row" hidden>
+            Disabled rails: <output id="rail-contamination-count">0 / 0</output>
+            <meter id="contamination-meter" min="0" max="1" value="0" aria-label="Share of built rails disabled by spore contamination">0</meter>
+          </p>
           <p>Tutorial: <output id="tutorial-instruction" aria-live="polite">Step 1: Select one positive and one negative node.</output></p>
         </div>
         <div class="alignment-controls">

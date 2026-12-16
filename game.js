@@ -24,6 +24,9 @@ const tutorialOutput = document.getElementById("tutorial-instruction");
 const currentLevelOutput = document.getElementById("current-level");
 const contaminationRow = document.getElementById("contamination-row");
 const contaminationOutput = document.getElementById("contamination-status");
+const railContaminationRow = document.getElementById("rail-contamination-row");
+const railContaminationCountOutput = document.getElementById("rail-contamination-count");
+const contaminationMeter = document.getElementById("contamination-meter");
 const confirmAlignmentButton = document.getElementById("confirm-alignment");
 const cancelAlignmentButton = document.getElementById("cancel-alignment");
 const completionOverlay = document.getElementById("level-complete");
@@ -47,6 +50,9 @@ if (
   !(currentLevelOutput instanceof HTMLOutputElement) ||
   !(contaminationRow instanceof HTMLElement) ||
   !(contaminationOutput instanceof HTMLOutputElement) ||
+  !(railContaminationRow instanceof HTMLElement) ||
+  !(railContaminationCountOutput instanceof HTMLOutputElement) ||
+  !(contaminationMeter instanceof HTMLMeterElement) ||
   !(confirmAlignmentButton instanceof HTMLButtonElement) ||
   !(cancelAlignmentButton instanceof HTMLButtonElement) ||
   !(completionOverlay instanceof HTMLElement) ||
@@ -102,6 +108,8 @@ const sporeSources = [
   { x: 480, amplitudeX: 390, y: 320, amplitudeY: 58, speed: 0.00053, phase: 2.4, radius: 8 },
   { x: 480, amplitudeX: 330, y: 115, amplitudeY: 35, speed: 0.00081, phase: 4.1, radius: 7 }
 ];
+const railCollisionMargin = 8;
+const railRecoveryDelay = 900;
 let nodes = levelOneNodes;
 let currentLevel = 1;
 let unlockedLevel = 1;
@@ -134,6 +142,7 @@ let displayedLevelProgress = "";
 let displayedTutorial = "";
 let displayedCurrentLevel = "";
 let displayedContamination = "";
+let displayedRailContaminationCount = "";
 let levelComplete = false;
 
 function drawBackground() {
@@ -624,6 +633,31 @@ function updateSporePositions(time) {
   );
 }
 
+function updateRailContamination(time) {
+  completedRails.forEach((rail) => {
+    if (currentLevel !== 2) {
+      rail.sporeContact = false;
+      rail.contaminatedUntil = 0;
+      rail.contaminated = false;
+      rail.active = true;
+      return;
+    }
+
+    const startNode = nodes.find((node) => node.id === rail.startId);
+    const targetNode = nodes.find((node) => node.id === rail.targetId);
+    if (!startNode || !targetNode) return;
+
+    rail.sporeContact = sporePositions.some(
+      (spore) =>
+        distanceToSegment(spore, startNode, targetNode) <=
+        spore.radius + railCollisionMargin
+    );
+    if (rail.sporeContact) rail.contaminatedUntil = time + railRecoveryDelay;
+    rail.contaminated = rail.sporeContact || time < rail.contaminatedUntil;
+    rail.active = !rail.contaminated;
+  });
+}
+
 function drawSpores(time) {
   sporePositions.forEach((spore, index) => {
     const pulse = 0.75 + Math.sin(time / 180 + index * 2) * 0.25;
@@ -725,10 +759,45 @@ function drawCompletedRails(time) {
     const startNode = nodes.find((node) => node.id === rail.startId);
     const targetNode = nodes.find((node) => node.id === rail.targetId);
     if (startNode && targetNode) {
-      drawLaserBeam(startNode, targetNode, time, true);
-      drawRailCreationEffect(rail, startNode, targetNode, time);
+      if (rail.active === false || rail.contaminated) {
+        drawContaminatedRail(startNode, targetNode, time);
+      } else {
+        drawLaserBeam(startNode, targetNode, time, true);
+        drawRailCreationEffect(rail, startNode, targetNode, time);
+      }
     }
   });
+}
+
+function drawContaminatedRail(startNode, targetNode, time) {
+  const deltaX = targetNode.x - startNode.x;
+  const deltaY = targetNode.y - startNode.y;
+  const length = Math.hypot(deltaX, deltaY);
+  const gap = Math.min(24, length * 0.14);
+  const midpoint = { x: (startNode.x + targetNode.x) / 2, y: (startNode.y + targetNode.y) / 2 };
+  const gapX = (deltaX / length) * gap * 0.5;
+  const gapY = (deltaY / length) * gap * 0.5;
+
+  context.save();
+  context.lineCap = "round";
+  context.setLineDash([8, 6]);
+  context.shadowColor = "#ff8c65";
+  context.shadowBlur = 12 + Math.sin(time / 110) * 4;
+  context.strokeStyle = "rgba(255, 131, 96, 0.9)";
+  context.lineWidth = 3.5;
+  context.beginPath();
+  context.moveTo(startNode.x, startNode.y);
+  context.lineTo(midpoint.x - gapX, midpoint.y - gapY);
+  context.moveTo(midpoint.x + gapX, midpoint.y + gapY);
+  context.lineTo(targetNode.x, targetNode.y);
+  context.stroke();
+  context.setLineDash([]);
+  context.shadowBlur = 0;
+  context.fillStyle = "rgba(255, 183, 118, 0.78)";
+  context.beginPath();
+  context.arc(midpoint.x, midpoint.y, 4 + Math.sin(time / 130) * 1.5, 0, Math.PI * 2);
+  context.fill();
+  context.restore();
 }
 
 function drawAlignmentGuide(time) {
@@ -915,7 +984,7 @@ function drawPlayer() {
   context.restore();
 }
 
-function updateHud() {
+function updateHud(time = performance.now()) {
   const position = `${Math.round(player.x)}, ${Math.round(player.y)}`;
   const nodeSelection = selectedNodeIds
     .map((id) => nodes.find((node) => node.id === id))
@@ -925,6 +994,10 @@ function updateHud() {
   const levelProgress =
     `${Math.min(completedRails.length, requiredRails)} / ${requiredRails} required rails`;
   const tutorialInstruction = getTutorialInstruction();
+  const contaminatedRails = completedRails.filter((rail) => rail.contaminated);
+  const contaminatedRailCount = contaminatedRails.length;
+  const builtRailCount = completedRails.length;
+  const railContaminationCount = `${contaminatedRailCount} / ${builtRailCount} built rails`;
   const validation = laserAlignment.active ? validateSelectedConnection() : null;
   const displayedAlignmentMessage =
     laserAlignment.active && validation.valid && sporeInterfering
@@ -933,7 +1006,25 @@ function updateHud() {
   let contaminationMessage = "No spores in this level.";
   let contaminationState = "clear";
   if (currentLevel === 2) {
-    if (laserAlignment.active && sporeInterfering) {
+    const contactingRails = contaminatedRails.filter((rail) => rail.sporeContact);
+    if (contaminatedRailCount > 0 && contactingRails.length > 0) {
+      const railNames = contactingRails
+        .map((rail) => `${rail.startId}–${rail.targetId}`)
+        .join(", ");
+      contaminationMessage =
+        `Spores crossing ${railNames}. Affected rails are disabled until they clear.`;
+      contaminationState = "blocked";
+    } else if (contaminatedRailCount > 0) {
+      const railNames = contaminatedRails
+        .map((rail) => `${rail.startId}–${rail.targetId}`)
+        .join(", ");
+      const remaining = Math.max(
+        ...contaminatedRails.map((rail) => Math.max(0, rail.contaminatedUntil - time))
+      );
+      contaminationMessage =
+        `Rails recovering: ${railNames}. Active again in ${(remaining / 1000).toFixed(1)}s.`;
+      contaminationState = "warning";
+    } else if (laserAlignment.active && sporeInterfering) {
       contaminationMessage = "Spore drift in beam path — wait for a clear window.";
       contaminationState = "blocked";
     } else if (laserAlignment.active) {
@@ -971,6 +1062,20 @@ function updateHud() {
     displayedContamination = contaminationMessage;
   }
   contaminationRow.hidden = currentLevel !== 2;
+  railContaminationRow.hidden = currentLevel !== 2;
+  if (displayedRailContaminationCount !== railContaminationCount) {
+    railContaminationCountOutput.value = railContaminationCount;
+    displayedRailContaminationCount = railContaminationCount;
+  }
+  contaminationMeter.max = Math.max(builtRailCount, 1);
+  contaminationMeter.value = contaminatedRailCount;
+  contaminationMeter.dataset.state = contaminatedRailCount > 0
+    ? contaminatedRails.some((rail) => rail.sporeContact) ? "blocked" : "warning"
+    : "clear";
+  contaminationMeter.setAttribute(
+    "aria-valuetext",
+    `${contaminatedRailCount} of ${builtRailCount} built rails disabled`
+  );
   contaminationOutput.dataset.state = contaminationState;
   levelOneButton.setAttribute("aria-pressed", String(currentLevel === 1));
   levelTwoButton.disabled = unlockedLevel < 2;
@@ -1166,7 +1271,11 @@ function confirmLaserAlignment() {
   completedRails.push({
     startId: startNode.id,
     targetId: targetNode.id,
-    createdAt: performance.now()
+    createdAt: performance.now(),
+    contaminatedUntil: 0,
+    sporeContact: false,
+    contaminated: false,
+    active: true
   });
   selectedNodeIds.length = 0;
   laserAlignment.active = false;
@@ -1270,8 +1379,9 @@ function gameLoop(time) {
   const deltaTime = Math.min((time - gameLoop.previousTime) / 1000, 0.05);
   gameLoop.previousTime = time;
   updateSporePositions(time);
+  updateRailContamination(time);
   updatePlayer(deltaTime);
-  updateHud();
+  updateHud(time);
   renderScene(time);
   requestAnimationFrame(gameLoop);
 }

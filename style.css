@@ -145,6 +145,22 @@ canvas {
   color: #ff9a76;
 }
 
+#contamination-meter {
+  width: 104px;
+  height: 12px;
+  margin-left: 6px;
+  vertical-align: middle;
+  accent-color: #e58b65;
+}
+
+#contamination-meter[data-state="clear"] {
+  accent-color: #9cc47c;
+}
+
+#contamination-meter[data-state="warning"] {
+  accent-color: #e6b15f;
+}
+
 .controls-hint {
   color: #a9b99b;
 }
