@@ -28,7 +28,11 @@
       </div>
       <section class="hud" aria-label="Game status">
         <div class="hud-readouts">
-          <p>Current level: <output id="current-level">1</output></p>
+          <div class="hud-summary" aria-label="Score, level, and timer">
+            <p>Score: <output id="score">0</output></p>
+            <p>Level: <output id="current-level">1</output></p>
+            <p>Time: <output id="level-timer">00:00</output></p>
+          </div>
           <div class="level-controls" aria-label="Level selection">
             <button id="level-one-button" type="button" aria-pressed="true">Level 1</button>
             <button id="level-two-button" type="button" aria-pressed="false" disabled>Level 2 (Locked)</button>
@@ -39,7 +43,9 @@
           <p>Position: <output id="player-position">425, 416</output></p>
           <p>Selected nodes: <output id="selected-node">None</output></p>
           <p>Completed rails: <output id="rail-count">0</output></p>
-          <p>Objective progress: <output id="level-progress">0 / 2 required rails</output></p>
+          <p>Rail progress: <output id="level-progress">0 / 2 required rails</output>
+            <progress id="rail-progress" max="2" value="0" aria-label="Current level rail objective progress">0%</progress>
+          </p>
           <p>Theodolite: <output id="interaction-status" aria-live="polite">Click the instrument to select it.</output></p>
           <p>Alignment: <output id="alignment-status" aria-live="polite">Select two nodes, then click the theodolite.</output></p>
           <p id="contamination-row" hidden>Contamination: <output id="contamination-status" aria-live="polite">No spores in this level.</output></p>

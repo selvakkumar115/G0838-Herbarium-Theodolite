@@ -121,6 +121,24 @@ canvas {
   gap: 4px 24px;
 }
 
+.hud-summary {
+  display: flex;
+  flex-basis: 100%;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 24px;
+  padding: 8px 10px;
+  border: 1px solid rgba(198, 217, 155, 0.24);
+  border-radius: 6px;
+  background: rgba(15, 27, 19, 0.42);
+}
+
+.hud-summary output {
+  font-size: 1.05rem;
+  font-variant-numeric: tabular-nums;
+  font-weight: 700;
+}
+
 .hud p {
   margin: 0;
 }
@@ -151,6 +169,14 @@ canvas {
   margin-left: 6px;
   vertical-align: middle;
   accent-color: #e58b65;
+}
+
+#rail-progress {
+  width: 132px;
+  height: 12px;
+  margin-left: 8px;
+  vertical-align: middle;
+  accent-color: #a9cd7e;
 }
 
 #contamination-meter[data-state="clear"] {

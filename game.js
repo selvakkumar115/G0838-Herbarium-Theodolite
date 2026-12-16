@@ -22,6 +22,9 @@ const alignmentOutput = document.getElementById("alignment-status");
 const levelProgressOutput = document.getElementById("level-progress");
 const tutorialOutput = document.getElementById("tutorial-instruction");
 const currentLevelOutput = document.getElementById("current-level");
+const scoreOutput = document.getElementById("score");
+const levelTimerOutput = document.getElementById("level-timer");
+const railProgress = document.getElementById("rail-progress");
 const contaminationRow = document.getElementById("contamination-row");
 const contaminationOutput = document.getElementById("contamination-status");
 const railContaminationRow = document.getElementById("rail-contamination-row");
@@ -51,6 +54,9 @@ if (
   !(levelProgressOutput instanceof HTMLOutputElement) ||
   !(tutorialOutput instanceof HTMLOutputElement) ||
   !(currentLevelOutput instanceof HTMLOutputElement) ||
+  !(scoreOutput instanceof HTMLOutputElement) ||
+  !(levelTimerOutput instanceof HTMLOutputElement) ||
+  !(railProgress instanceof HTMLProgressElement) ||
   !(contaminationRow instanceof HTMLElement) ||
   !(contaminationOutput instanceof HTMLOutputElement) ||
   !(railContaminationRow instanceof HTMLElement) ||
@@ -247,9 +253,13 @@ let displayedAlignment = "";
 let displayedLevelProgress = "";
 let displayedTutorial = "";
 let displayedCurrentLevel = "";
+let displayedScore = "";
+let displayedLevelTime = "";
 let displayedContamination = "";
 let displayedRailContaminationCount = "";
 let levelComplete = false;
+let levelStartedAt = performance.now();
+let levelElapsedMs = 0;
 
 function drawBackground() {
   const sky = context.createLinearGradient(0, 0, 0, sceneHeight);
@@ -1242,6 +1252,13 @@ function drawPlayer() {
   context.restore();
 }
 
+function formatLevelTime(milliseconds) {
+  const totalSeconds = Math.floor(milliseconds / 1000);
+  const minutes = String(Math.floor(totalSeconds / 60)).padStart(2, "0");
+  const seconds = String(totalSeconds % 60).padStart(2, "0");
+  return `${minutes}:${seconds}`;
+}
+
 function updateHud(time = performance.now()) {
   const position = `${Math.round(player.x)}, ${Math.round(player.y)}`;
   const nodeSelection = selectedNodeIds
@@ -1249,6 +1266,9 @@ function updateHud(time = performance.now()) {
     .map((node) => `${node.id} · ${node.charge.toUpperCase()}`)
     .join(" → ") || "None";
   const requiredRails = levels[currentLevel].requiredRails;
+  const levelScore = String(completedRails.length * 100);
+  const elapsedTime = levelComplete ? levelElapsedMs : Math.max(0, time - levelStartedAt);
+  const formattedLevelTime = formatLevelTime(elapsedTime);
   const levelProgress =
     `${Math.min(completedRails.length, requiredRails)} / ${requiredRails} required rails`;
   const tutorialInstruction = getTutorialInstruction();
@@ -1320,6 +1340,20 @@ function updateHud(time = performance.now()) {
     currentLevelOutput.value = String(currentLevel);
     displayedCurrentLevel = String(currentLevel);
   }
+  if (displayedScore !== levelScore) {
+    scoreOutput.value = levelScore;
+    displayedScore = levelScore;
+  }
+  if (displayedLevelTime !== formattedLevelTime) {
+    levelTimerOutput.value = formattedLevelTime;
+    displayedLevelTime = formattedLevelTime;
+  }
+  railProgress.max = requiredRails;
+  railProgress.value = Math.min(completedRails.length, requiredRails);
+  railProgress.setAttribute(
+    "aria-valuetext",
+    `${Math.min(completedRails.length, requiredRails)} of ${requiredRails} rails complete`
+  );
   if (displayedContamination !== contaminationMessage) {
     contaminationOutput.value = contaminationMessage;
     displayedContamination = contaminationMessage;
@@ -1576,6 +1610,7 @@ function confirmLaserAlignment() {
 
 function completeCurrentLevel() {
   if (currentLevel < 5) unlockedLevel = Math.max(unlockedLevel, currentLevel + 1);
+  levelElapsedMs = Math.max(0, performance.now() - levelStartedAt);
   levelComplete = true;
   laserAlignment.active = false;
   laserAlignment.aligned = false;
@@ -1616,6 +1651,8 @@ function restartCurrentLevel() {
   completedRails.length = 0;
   selectedNodeIds.length = 0;
   levelComplete = false;
+  levelStartedAt = performance.now();
+  levelElapsedMs = 0;
   laserAlignment.active = false;
   laserAlignment.angle = 0;
   laserAlignment.aligned = false;
