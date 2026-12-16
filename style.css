@@ -38,3 +38,43 @@ canvas {
   border-radius: 8px;
   background: #24372b;
 }
+
+.hud {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px 24px;
+  margin-top: 12px;
+  padding: 12px 16px;
+  border: 1px solid rgba(198, 217, 155, 0.32);
+  border-radius: 8px;
+  background: rgba(31, 49, 38, 0.92);
+  color: #dce8ca;
+  text-align: left;
+  font-size: 0.9rem;
+}
+
+.hud-readouts {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 24px;
+}
+
+.hud p {
+  margin: 0;
+}
+
+.hud output {
+  color: #c6d99b;
+}
+
+.controls-hint {
+  color: #a9b99b;
+}
+
+@media (max-width: 640px) {
+  .hud {
+    align-items: flex-start;
+    flex-direction: column;
+  }
+}

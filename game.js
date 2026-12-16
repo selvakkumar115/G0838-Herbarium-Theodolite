@@ -14,6 +14,28 @@ if (!context) {
 
 const sceneWidth = 960;
 const sceneHeight = 540;
+const positionOutput = document.getElementById("player-position");
+const interactionOutput = document.getElementById("interaction-status");
+
+if (!(positionOutput instanceof HTMLOutputElement) || !(interactionOutput instanceof HTMLOutputElement)) {
+  throw new Error("Required game HUD output elements were not found.");
+}
+
+const player = {
+  x: 425,
+  y: 416,
+  facing: 1,
+  moving: false,
+  walkPhase: 0
+};
+const movementKeys = new Set();
+const movementSpeed = 190;
+const playerBounds = { left: 28, right: 932, top: 76, bottom: 430 };
+const theodolite = { x: 718, y: 370, selected: false };
+const aimPoint = { x: 850, y: 220 };
+let interactionMessage = "Click the instrument to select it.";
+let displayedPosition = "";
+let displayedInteraction = "";
 
 function drawBackground() {
   const sky = context.createLinearGradient(0, 0, 0, sceneHeight);
@@ -276,6 +298,199 @@ function renderScene() {
   drawPlant(645, 433, 1.2, "#719b61", "wide");
   drawPlant(862, 420, 1.15, "#829f62", "slim");
   drawEnvironmentalDetails();
+  drawTheodolite();
+  drawPlayer();
+}
+
+function drawTheodolite() {
+  const { x, y } = theodolite;
+  const angle = theodolite.selected
+    ? Math.atan2(aimPoint.y - y, aimPoint.x - x)
+    : -Math.PI / 5;
+
+  if (theodolite.selected) {
+    context.save();
+    context.setLineDash([5, 7]);
+    context.strokeStyle = "rgba(228, 239, 191, 0.62)";
+    context.lineWidth = 2;
+    context.beginPath();
+    context.moveTo(x, y);
+    context.lineTo(aimPoint.x, aimPoint.y);
+    context.stroke();
+    context.restore();
+
+    context.strokeStyle = "#e4efbf";
+    context.lineWidth = 1.5;
+    context.beginPath();
+    context.arc(aimPoint.x, aimPoint.y, 9, 0, Math.PI * 2);
+    context.moveTo(aimPoint.x - 13, aimPoint.y);
+    context.lineTo(aimPoint.x + 13, aimPoint.y);
+    context.moveTo(aimPoint.x, aimPoint.y - 13);
+    context.lineTo(aimPoint.x, aimPoint.y + 13);
+    context.stroke();
+  }
+
+  context.save();
+  context.lineCap = "round";
+  context.lineWidth = 5;
+  context.strokeStyle = "#58665b";
+  context.beginPath();
+  context.moveTo(x, y + 9);
+  context.lineTo(x - 25, 432);
+  context.moveTo(x, y + 9);
+  context.lineTo(x + 25, 432);
+  context.moveTo(x, y + 9);
+  context.lineTo(x + 3, 432);
+  context.stroke();
+
+  context.translate(x, y);
+  context.rotate(angle);
+  const tube = context.createLinearGradient(0, -7, 0, 7);
+  tube.addColorStop(0, "#d4cda2");
+  tube.addColorStop(0.48, "#687e68");
+  tube.addColorStop(1, "#394c40");
+  context.fillStyle = tube;
+  context.fillRect(-6, -7, 43, 14);
+  context.fillStyle = "#d4cda2";
+  context.fillRect(29, -9, 7, 18);
+  context.fillStyle = "#24352e";
+  context.beginPath();
+  context.arc(38, 0, 7, 0, Math.PI * 2);
+  context.fill();
+  context.strokeStyle = "#d4cda2";
+  context.lineWidth = 2;
+  context.stroke();
+
+  context.fillStyle = "#82956a";
+  context.beginPath();
+  context.arc(0, 0, 10, 0, Math.PI * 2);
+  context.fill();
+  context.restore();
+}
+
+function drawPlayer() {
+  const stride = player.moving ? Math.sin(player.walkPhase) * 5 : 0;
+  context.save();
+  context.translate(player.x, player.y);
+  context.scale(player.facing, 1);
+  context.lineCap = "round";
+
+  context.fillStyle = "rgba(13, 23, 18, 0.42)";
+  context.beginPath();
+  context.ellipse(0, 1, 13, 4, 0, 0, Math.PI * 2);
+  context.fill();
+
+  context.strokeStyle = "#342f28";
+  context.lineWidth = 5;
+  context.beginPath();
+  context.moveTo(-4, -13);
+  context.lineTo(-5 - stride, -3);
+  context.moveTo(4, -13);
+  context.lineTo(5 + stride, -3);
+  context.stroke();
+  context.strokeStyle = "#d2b88b";
+  context.lineWidth = 4;
+  context.beginPath();
+  context.moveTo(-5 - stride, -3);
+  context.lineTo(-9 - stride, -1);
+  context.moveTo(5 + stride, -3);
+  context.lineTo(9 + stride, -1);
+  context.stroke();
+
+  context.fillStyle = "#536d4d";
+  context.beginPath();
+  context.moveTo(-9, -31);
+  context.quadraticCurveTo(0, -35, 9, -31);
+  context.lineTo(8, -13);
+  context.lineTo(-8, -13);
+  context.closePath();
+  context.fill();
+  context.fillStyle = "#9c6f4f";
+  context.fillRect(-10, -31, 4, 15);
+  context.strokeStyle = "#536d4d";
+  context.lineWidth = 4;
+  context.beginPath();
+  context.moveTo(-7, -28);
+  context.lineTo(-12 + stride * 0.4, -19);
+  context.moveTo(7, -28);
+  context.lineTo(12 - stride * 0.4, -19);
+  context.stroke();
+
+  const breathing = player.moving ? 0 : Math.sin(player.walkPhase) * 0.7;
+  context.fillStyle = "#e5bf91";
+  context.beginPath();
+  context.arc(0, -39 - breathing, 7, 0, Math.PI * 2);
+  context.fill();
+  context.fillStyle = "#344538";
+  context.beginPath();
+  context.ellipse(0, -44 - breathing, 10, 4, 0, Math.PI, Math.PI * 2);
+  context.fill();
+  context.fillRect(-7, -45 - breathing, 14, 3);
+
+  context.fillStyle = "#e7d19c";
+  context.beginPath();
+  context.moveTo(-6, -29);
+  context.lineTo(0, -25);
+  context.lineTo(5, -30);
+  context.lineTo(3, -19);
+  context.closePath();
+  context.fill();
+  context.restore();
+}
+
+function updateHud() {
+  const position = `${Math.round(player.x)}, ${Math.round(player.y)}`;
+  if (displayedPosition !== position) {
+    positionOutput.value = position;
+    displayedPosition = position;
+  }
+  if (displayedInteraction !== interactionMessage) {
+    interactionOutput.value = interactionMessage;
+    displayedInteraction = interactionMessage;
+  }
+}
+
+function updatePlayer(deltaTime) {
+  let horizontal = 0;
+  let vertical = 0;
+  if (movementKeys.has("a") || movementKeys.has("arrowleft")) horizontal -= 1;
+  if (movementKeys.has("d") || movementKeys.has("arrowright")) horizontal += 1;
+  if (movementKeys.has("w") || movementKeys.has("arrowup")) vertical -= 1;
+  if (movementKeys.has("s") || movementKeys.has("arrowdown")) vertical += 1;
+
+  const length = Math.hypot(horizontal, vertical);
+  player.moving = length > 0;
+  if (player.moving) {
+    horizontal /= length;
+    vertical /= length;
+    player.x += horizontal * movementSpeed * deltaTime;
+    player.y += vertical * movementSpeed * deltaTime;
+    player.facing = horizontal === 0 ? player.facing : Math.sign(horizontal);
+    player.walkPhase += deltaTime * 12;
+  } else {
+    player.walkPhase += deltaTime * 2.5;
+  }
+
+  player.x = Math.max(playerBounds.left, Math.min(playerBounds.right, player.x));
+  player.y = Math.max(playerBounds.top, Math.min(playerBounds.bottom, player.y));
+}
+
+function getCanvasPoint(event) {
+  const bounds = canvas.getBoundingClientRect();
+  return {
+    x: ((event.clientX - bounds.left - canvas.clientLeft) / canvas.clientWidth) * sceneWidth,
+    y: ((event.clientY - bounds.top - canvas.clientTop) / canvas.clientHeight) * sceneHeight
+  };
+}
+
+function isTheodoliteAt(point) {
+  return Math.hypot(point.x - theodolite.x, point.y - theodolite.y) < 58;
+}
+
+function updateCursor(point) {
+  canvas.style.cursor = isTheodoliteAt(point)
+    ? "pointer"
+    : theodolite.selected ? "crosshair" : "default";
 }
 
 function resizeCanvas() {
@@ -299,5 +514,51 @@ function resizeCanvas() {
   renderScene();
 }
 
+function gameLoop(time) {
+  const deltaTime = Math.min((time - gameLoop.previousTime) / 1000, 0.05);
+  gameLoop.previousTime = time;
+  updatePlayer(deltaTime);
+  updateHud();
+  renderScene();
+  requestAnimationFrame(gameLoop);
+}
+
+gameLoop.previousTime = 0;
+window.addEventListener("keydown", (event) => {
+  const key = event.key.toLowerCase();
+  if (["w", "a", "s", "d", "arrowup", "arrowleft", "arrowdown", "arrowright"].includes(key)) {
+    event.preventDefault();
+    movementKeys.add(key);
+  }
+});
+window.addEventListener("keyup", (event) => {
+  movementKeys.delete(event.key.toLowerCase());
+});
+window.addEventListener("blur", () => movementKeys.clear());
+canvas.addEventListener("pointermove", (event) => {
+  const point = getCanvasPoint(event);
+  if (theodolite.selected) {
+    aimPoint.x = Math.max(0, Math.min(sceneWidth, point.x));
+    aimPoint.y = Math.max(0, Math.min(sceneHeight, point.y));
+  }
+  updateCursor(point);
+});
+canvas.addEventListener("pointerdown", (event) => {
+  if (event.button !== 0) return;
+
+  const point = getCanvasPoint(event);
+  if (isTheodoliteAt(point)) {
+    theodolite.selected = !theodolite.selected;
+    interactionMessage = theodolite.selected
+      ? "Selected — move the pointer to aim."
+      : "Theodolite deselected.";
+  } else if (theodolite.selected) {
+    theodolite.selected = false;
+    interactionMessage = "Theodolite deselected.";
+  }
+  updateCursor(point);
+});
 window.addEventListener("resize", resizeCanvas);
 resizeCanvas();
+updateHud();
+requestAnimationFrame(gameLoop);
