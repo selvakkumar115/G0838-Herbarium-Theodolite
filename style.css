@@ -68,6 +68,14 @@ canvas {
   color: #c6d99b;
 }
 
+.hud output[data-state="invalid"] {
+  color: #ff8585;
+}
+
+.hud output[data-state="valid"] {
+  color: #b8f5b0;
+}
+
 .controls-hint {
   color: #a9b99b;
 }

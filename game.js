@@ -440,6 +440,64 @@ function hasCompletedRail(startNode, targetNode) {
   );
 }
 
+function getConnectedNodeIds(startId) {
+  const connectedIds = new Set([startId]);
+  const pendingIds = [startId];
+
+  while (pendingIds.length > 0) {
+    const currentId = pendingIds.pop();
+    completedRails.forEach((rail) => {
+      let neighborId = null;
+      if (rail.startId === currentId) neighborId = rail.targetId;
+      if (rail.targetId === currentId) neighborId = rail.startId;
+      if (neighborId && !connectedIds.has(neighborId)) {
+        connectedIds.add(neighborId);
+        pendingIds.push(neighborId);
+      }
+    });
+  }
+
+  return connectedIds;
+}
+
+function validateRailConnection(startNode, targetNode) {
+  if (startNode.charge === targetNode.charge) {
+    return {
+      valid: false,
+      message: `Invalid connection: ${startNode.id} and ${targetNode.id} are both ${startNode.charge}.`
+    };
+  }
+
+  const networkIds = new Set([
+    ...getConnectedNodeIds(startNode.id),
+    ...getConnectedNodeIds(targetNode.id)
+  ]);
+  const chargeOwners = new Map();
+  for (const nodeId of networkIds) {
+    const node = nodes.find((candidate) => candidate.id === nodeId);
+    if (!node) continue;
+
+    const sameChargeNode = chargeOwners.get(node.charge);
+    if (sameChargeNode) {
+      return {
+        valid: false,
+        message: `Invalid rail network: ${sameChargeNode.id} and ${node.id} are both ${node.charge}.`
+      };
+    }
+    chargeOwners.set(node.charge, node);
+  }
+
+  return { valid: true, message: "Opposite-charge connection is valid." };
+}
+
+function validateSelectedConnection() {
+  if (selectedNodeIds.length !== 2) {
+    return { valid: false, message: "Select two nodes before connecting them." };
+  }
+  const [startNode, targetNode] = getSelectedNodes();
+  return validateRailConnection(startNode, targetNode);
+}
+
 function selectedPairAlreadyConnected() {
   if (selectedNodeIds.length !== 2) return false;
   const [startNode, targetNode] = getSelectedNodes();
@@ -460,16 +518,18 @@ function isLaserAligned() {
   return Math.abs(angleDifference) <= (3 * Math.PI) / 180;
 }
 
-function drawLaserBeam(start, end, time, aligned) {
+function drawLaserBeam(start, end, time, aligned, invalid = false) {
   const pulse = 0.5 + Math.sin(time / 130) * 0.5;
+  const glowColor = invalid ? "#ff5966" : aligned ? "#b9ffc1" : "#ffbd72";
+  const beamColor = invalid
+    ? "rgba(255, 91, 103, 0.96)"
+    : aligned ? "rgba(199, 255, 201, 0.96)" : "rgba(255, 190, 112, 0.82)";
   context.save();
   context.lineCap = "round";
-  context.shadowColor = aligned ? "#b9ffc1" : "#ffbd72";
+  context.shadowColor = glowColor;
   context.shadowBlur = 10 + pulse * 10;
-  context.strokeStyle = aligned
-    ? "rgba(199, 255, 201, 0.96)"
-    : "rgba(255, 190, 112, 0.82)";
-  context.lineWidth = aligned ? 3.5 : 2.5;
+  context.strokeStyle = beamColor;
+  context.lineWidth = aligned || invalid ? 3.5 : 2.5;
   context.beginPath();
   context.moveTo(start.x, start.y);
   context.lineTo(end.x, end.y);
@@ -528,6 +588,7 @@ function drawAlignmentGuide(time) {
   if (!laserAlignment.active || selectedNodeIds.length !== 2) return;
 
   const [startNode, targetNode] = getSelectedNodes();
+  const validation = validateRailConnection(startNode, targetNode);
   const distance = Math.hypot(targetNode.x - startNode.x, targetNode.y - startNode.y);
   const previewEnd = {
     x: startNode.x + Math.cos(laserAlignment.angle) * distance,
@@ -536,7 +597,9 @@ function drawAlignmentGuide(time) {
 
   context.save();
   context.setLineDash([4, 6]);
-  context.strokeStyle = "rgba(238, 241, 206, 0.68)";
+  context.strokeStyle = validation.valid
+    ? "rgba(238, 241, 206, 0.68)"
+    : "rgba(255, 91, 103, 0.88)";
   context.lineWidth = 1.5;
   context.beginPath();
   context.moveTo(startNode.x, startNode.y);
@@ -544,7 +607,13 @@ function drawAlignmentGuide(time) {
   context.stroke();
   context.restore();
 
-  drawLaserBeam(startNode, previewEnd, time, laserAlignment.aligned);
+  drawLaserBeam(
+    startNode,
+    previewEnd,
+    time,
+    laserAlignment.aligned && validation.valid,
+    !validation.valid
+  );
 }
 
 function renderScene(time = 0) {
@@ -727,8 +796,14 @@ function updateHud() {
     alignmentOutput.value = alignmentMessage;
     displayedAlignment = alignmentMessage;
   }
-  confirmAlignmentButton.disabled =
-    !laserAlignment.active || !laserAlignment.aligned || selectedPairAlreadyConnected();
+  const validation = laserAlignment.active ? validateSelectedConnection() : null;
+  alignmentOutput.dataset.state = laserAlignment.active
+    ? validation.valid ? laserAlignment.aligned ? "valid" : "aiming" : "invalid"
+    : alignmentMessage.startsWith("Rail connection confirmed") ? "valid" : "idle";
+  confirmAlignmentButton.disabled = !laserAlignment.active ||
+    !laserAlignment.aligned ||
+    !validation.valid ||
+    selectedPairAlreadyConnected();
   cancelAlignmentButton.disabled = !laserAlignment.active;
 }
 
@@ -809,24 +884,31 @@ function beginLaserAlignment() {
   }
 
   const targetAngle = Math.atan2(targetNode.y - startNode.y, targetNode.x - startNode.x);
+  const validation = validateRailConnection(startNode, targetNode);
   laserAlignment.active = true;
   laserAlignment.aligned = false;
   laserAlignment.angle = targetAngle + Math.PI / 12;
   theodolite.selected = true;
-  interactionMessage = "Theodolite selected. Move the pointer to aim.";
-  alignmentMessage = `Aim the preview from ${startNode.id} toward ${targetNode.id}.`;
+  if (validation.valid) {
+    interactionMessage = "Theodolite selected. Move the pointer to aim.";
+    alignmentMessage = `Aim the preview from ${startNode.id} toward ${targetNode.id}.`;
+  } else {
+    interactionMessage = validation.message;
+    alignmentMessage = validation.message;
+  }
 }
 
 function confirmLaserAlignment() {
-  if (!laserAlignment.active || !isLaserAligned()) return;
+  if (!laserAlignment.active) return;
 
   const [startNode, targetNode] = getSelectedNodes();
-  if (hasCompletedRail(startNode, targetNode)) {
-    laserAlignment.aligned = false;
-    interactionMessage = `A permanent rail already connects ${startNode.id} and ${targetNode.id}.`;
-    alignmentMessage = "Choose a different node pair to create another rail.";
+  const validation = validateRailConnection(startNode, targetNode);
+  if (!validation.valid) {
+    interactionMessage = validation.message;
+    alignmentMessage = validation.message;
     return;
   }
+  if (!isLaserAligned() || hasCompletedRail(startNode, targetNode)) return;
 
   completedRails.push({
     startId: startNode.id,
@@ -836,8 +918,8 @@ function confirmLaserAlignment() {
   laserAlignment.active = false;
   laserAlignment.aligned = false;
   theodolite.selected = false;
-  interactionMessage = `Laser confirmed: ${startNode.id} to ${targetNode.id}.`;
-  alignmentMessage = `Beam confirmed between ${startNode.id} and ${targetNode.id}.`;
+  interactionMessage = `Rail created: ${startNode.id} to ${targetNode.id}.`;
+  alignmentMessage = `Rail connection confirmed between ${startNode.id} and ${targetNode.id}.`;
 }
 
 function cancelLaserAlignment() {
@@ -904,9 +986,15 @@ canvas.addEventListener("pointermove", (event) => {
     const [startNode, targetNode] = getSelectedNodes();
     laserAlignment.angle = Math.atan2(point.y - startNode.y, point.x - startNode.x);
     laserAlignment.aligned = isLaserAligned();
-    alignmentMessage = laserAlignment.aligned
-      ? `Aligned! Confirm the beam from ${startNode.id} to ${targetNode.id}.`
-      : `Adjust the beam until it reaches ${targetNode.id}.`;
+    const validation = validateRailConnection(startNode, targetNode);
+    if (!validation.valid) {
+      interactionMessage = validation.message;
+      alignmentMessage = validation.message;
+    } else {
+      alignmentMessage = laserAlignment.aligned
+        ? `Aligned! Confirm the beam from ${startNode.id} to ${targetNode.id}.`
+        : `Adjust the beam until it reaches ${targetNode.id}.`;
+    }
   }
   updateCursor(point);
 });
