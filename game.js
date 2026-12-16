@@ -17,11 +17,17 @@ const sceneHeight = 540;
 const positionOutput = document.getElementById("player-position");
 const selectedNodeOutput = document.getElementById("selected-node");
 const interactionOutput = document.getElementById("interaction-status");
+const alignmentOutput = document.getElementById("alignment-status");
+const confirmAlignmentButton = document.getElementById("confirm-alignment");
+const cancelAlignmentButton = document.getElementById("cancel-alignment");
 
 if (
   !(positionOutput instanceof HTMLOutputElement) ||
   !(selectedNodeOutput instanceof HTMLOutputElement) ||
-  !(interactionOutput instanceof HTMLOutputElement)
+  !(interactionOutput instanceof HTMLOutputElement) ||
+  !(alignmentOutput instanceof HTMLOutputElement) ||
+  !(confirmAlignmentButton instanceof HTMLButtonElement) ||
+  !(cancelAlignmentButton instanceof HTMLButtonElement)
 ) {
   throw new Error("Required game HUD output elements were not found.");
 }
@@ -38,6 +44,8 @@ const movementSpeed = 190;
 const playerBounds = { left: 28, right: 932, top: 76, bottom: 430 };
 const theodolite = { x: 718, y: 370, selected: false };
 const aimPoint = { x: 850, y: 220 };
+const laserAlignment = { active: false, angle: 0, aligned: false };
+const confirmedBeams = [];
 const selectedNodeIds = [];
 let hoveredNodeId = null;
 const nodes = [
@@ -64,9 +72,11 @@ const chargeStyles = {
   }
 };
 let interactionMessage = "Click the instrument to select it.";
+let alignmentMessage = "Select two nodes, then click the theodolite.";
 let displayedPosition = "";
 let displayedNodeSelection = "";
 let displayedInteraction = "";
+let displayedAlignment = "";
 
 function drawBackground() {
   const sky = context.createLinearGradient(0, 0, 0, sceneHeight);
@@ -415,6 +425,79 @@ function drawNodes(time) {
   nodes.forEach((node) => drawEnergyNode(node, time));
 }
 
+function getSelectedNodes() {
+  return selectedNodeIds.map((id) => nodes.find((node) => node.id === id));
+}
+
+function isLaserAligned() {
+  if (!laserAlignment.active || selectedNodeIds.length !== 2) return false;
+
+  const [startNode, targetNode] = getSelectedNodes();
+  if (!startNode || !targetNode) return false;
+
+  const targetAngle = Math.atan2(targetNode.y - startNode.y, targetNode.x - startNode.x);
+  const angleDifference = Math.atan2(
+    Math.sin(laserAlignment.angle - targetAngle),
+    Math.cos(laserAlignment.angle - targetAngle)
+  );
+  return Math.abs(angleDifference) <= (3 * Math.PI) / 180;
+}
+
+function drawLaserBeam(start, end, time, aligned) {
+  const pulse = 0.5 + Math.sin(time / 130) * 0.5;
+  context.save();
+  context.lineCap = "round";
+  context.shadowColor = aligned ? "#b9ffc1" : "#ffbd72";
+  context.shadowBlur = 10 + pulse * 10;
+  context.strokeStyle = aligned
+    ? "rgba(199, 255, 201, 0.96)"
+    : "rgba(255, 190, 112, 0.82)";
+  context.lineWidth = aligned ? 3.5 : 2.5;
+  context.beginPath();
+  context.moveTo(start.x, start.y);
+  context.lineTo(end.x, end.y);
+  context.stroke();
+
+  context.shadowBlur = 0;
+  context.strokeStyle = "rgba(255, 249, 218, 0.96)";
+  context.lineWidth = 1;
+  context.stroke();
+  context.restore();
+}
+
+function drawConfirmedBeams(time) {
+  confirmedBeams.forEach((beam) => {
+    const startNode = nodes.find((node) => node.id === beam.startId);
+    const targetNode = nodes.find((node) => node.id === beam.targetId);
+    if (startNode && targetNode) {
+      drawLaserBeam(startNode, targetNode, time, true);
+    }
+  });
+}
+
+function drawAlignmentGuide(time) {
+  if (!laserAlignment.active || selectedNodeIds.length !== 2) return;
+
+  const [startNode, targetNode] = getSelectedNodes();
+  const distance = Math.hypot(targetNode.x - startNode.x, targetNode.y - startNode.y);
+  const previewEnd = {
+    x: startNode.x + Math.cos(laserAlignment.angle) * distance,
+    y: startNode.y + Math.sin(laserAlignment.angle) * distance
+  };
+
+  context.save();
+  context.setLineDash([4, 6]);
+  context.strokeStyle = "rgba(238, 241, 206, 0.68)";
+  context.lineWidth = 1.5;
+  context.beginPath();
+  context.moveTo(startNode.x, startNode.y);
+  context.lineTo(targetNode.x, targetNode.y);
+  context.stroke();
+  context.restore();
+
+  drawLaserBeam(startNode, previewEnd, time, laserAlignment.aligned);
+}
+
 function renderScene(time = 0) {
   context.clearRect(0, 0, sceneWidth, sceneHeight);
   drawBackground();
@@ -425,6 +508,8 @@ function renderScene(time = 0) {
   drawPlant(645, 433, 1.2, "#719b61", "wide");
   drawPlant(862, 420, 1.15, "#829f62", "slim");
   drawEnvironmentalDetails();
+  drawConfirmedBeams(time);
+  drawAlignmentGuide(time);
   drawNodes(time);
   drawTheodolite();
   drawPlayer();
@@ -584,6 +669,12 @@ function updateHud() {
     interactionOutput.value = interactionMessage;
     displayedInteraction = interactionMessage;
   }
+  if (displayedAlignment !== alignmentMessage) {
+    alignmentOutput.value = alignmentMessage;
+    displayedAlignment = alignmentMessage;
+  }
+  confirmAlignmentButton.disabled = !laserAlignment.active || !laserAlignment.aligned;
+  cancelAlignmentButton.disabled = !laserAlignment.active;
 }
 
 function updatePlayer(deltaTime) {
@@ -637,6 +728,61 @@ function getNodeDescription(node) {
   return `${node.id} (${chargeStyles[node.charge].symbol})`;
 }
 
+function updateAlignmentMessageForSelection() {
+  if (selectedNodeIds.length === 2) {
+    alignmentMessage = "Two nodes selected. Click the theodolite to begin alignment.";
+  } else if (selectedNodeIds.length === 1) {
+    alignmentMessage = "Select one more node before aligning a beam.";
+  } else {
+    alignmentMessage = "Select two nodes, then click the theodolite.";
+  }
+}
+
+function beginLaserAlignment() {
+  if (selectedNodeIds.length !== 2) {
+    interactionMessage = "Select two nodes before starting laser alignment.";
+    alignmentMessage = "Two selected nodes are required for alignment.";
+    return;
+  }
+
+  const [startNode, targetNode] = getSelectedNodes();
+  const targetAngle = Math.atan2(targetNode.y - startNode.y, targetNode.x - startNode.x);
+  laserAlignment.active = true;
+  laserAlignment.aligned = false;
+  laserAlignment.angle = targetAngle + Math.PI / 12;
+  theodolite.selected = true;
+  interactionMessage = "Theodolite selected. Move the pointer to aim.";
+  alignmentMessage = `Aim the preview from ${startNode.id} toward ${targetNode.id}.`;
+}
+
+function confirmLaserAlignment() {
+  if (!laserAlignment.active || !isLaserAligned()) return;
+
+  const [startNode, targetNode] = getSelectedNodes();
+  const alreadyConfirmed = confirmedBeams.some(
+    (beam) => beam.startId === startNode.id && beam.targetId === targetNode.id
+  );
+  if (!alreadyConfirmed) {
+    confirmedBeams.push({ startId: startNode.id, targetId: targetNode.id });
+  }
+
+  laserAlignment.active = false;
+  laserAlignment.aligned = false;
+  theodolite.selected = false;
+  interactionMessage = `Laser confirmed: ${startNode.id} to ${targetNode.id}.`;
+  alignmentMessage = `Beam confirmed between ${startNode.id} and ${targetNode.id}.`;
+}
+
+function cancelLaserAlignment() {
+  if (!laserAlignment.active) return;
+
+  laserAlignment.active = false;
+  laserAlignment.aligned = false;
+  theodolite.selected = false;
+  interactionMessage = "Laser alignment canceled.";
+  alignmentMessage = "Alignment canceled. Your selected nodes are unchanged.";
+}
+
 function resizeCanvas() {
   const pixelRatio = window.devicePixelRatio || 1;
   const pixelWidth = Math.max(1, Math.round(canvas.clientWidth * pixelRatio));
@@ -687,6 +833,14 @@ canvas.addEventListener("pointermove", (event) => {
     aimPoint.x = Math.max(0, Math.min(sceneWidth, point.x));
     aimPoint.y = Math.max(0, Math.min(sceneHeight, point.y));
   }
+  if (laserAlignment.active) {
+    const [startNode, targetNode] = getSelectedNodes();
+    laserAlignment.angle = Math.atan2(point.y - startNode.y, point.x - startNode.x);
+    laserAlignment.aligned = isLaserAligned();
+    alignmentMessage = laserAlignment.aligned
+      ? `Aligned! Confirm the beam from ${startNode.id} to ${targetNode.id}.`
+      : `Adjust the beam until it reaches ${targetNode.id}.`;
+  }
   updateCursor(point);
 });
 canvas.addEventListener("pointerleave", () => {
@@ -699,6 +853,8 @@ canvas.addEventListener("pointerdown", (event) => {
   const point = getCanvasPoint(event);
   const clickedNode = findNodeAt(point);
   if (clickedNode) {
+    if (laserAlignment.active) cancelLaserAlignment();
+
     const selectedIndex = selectedNodeIds.indexOf(clickedNode.id);
     if (selectedIndex !== -1) {
       selectedNodeIds.splice(selectedIndex, 1);
@@ -706,28 +862,42 @@ canvas.addEventListener("pointerdown", (event) => {
       interactionMessage = remainingNode
         ? `${clickedNode.id} deselected. ${remainingNode.id} remains selected.`
         : `${clickedNode.id} deselected. No nodes selected.`;
+      updateAlignmentMessageForSelection();
     } else if (selectedNodeIds.length === 2) {
       interactionMessage = "Two nodes already selected. Deselect one before choosing another.";
+      alignmentMessage = "Deselect a node before selecting a different pair.";
     } else {
       selectedNodeIds.push(clickedNode.id);
       theodolite.selected = false;
       interactionMessage = selectedNodeIds.length === 1
         ? `${clickedNode.id} selected · ${clickedNode.charge} charge. Select one more node.`
         : `Two nodes selected: ${selectedNodeIds.map((id) => getNodeDescription(nodes.find((node) => node.id === id))).join(" and ")}.`;
+      updateAlignmentMessageForSelection();
     }
   } else if (isTheodoliteAt(point)) {
-    selectedNodeIds.length = 0;
-    theodolite.selected = !theodolite.selected;
-    interactionMessage = theodolite.selected
-      ? "Selected — move the pointer to aim."
-      : "Theodolite deselected.";
-  } else if (theodolite.selected || selectedNodeIds.length > 0) {
+    if (laserAlignment.active) {
+      cancelLaserAlignment();
+    } else if (selectedNodeIds.length === 2) {
+      beginLaserAlignment();
+    } else {
+      theodolite.selected = !theodolite.selected;
+      interactionMessage = theodolite.selected
+        ? "Selected — move the pointer to aim."
+        : "Theodolite deselected.";
+      alignmentMessage = selectedNodeIds.length === 1
+        ? "Select one more node before aligning a beam."
+        : "Select two nodes, then click the theodolite.";
+    }
+  } else if (!laserAlignment.active && (theodolite.selected || selectedNodeIds.length > 0)) {
     theodolite.selected = false;
     selectedNodeIds.length = 0;
     interactionMessage = "Selection cleared.";
+    updateAlignmentMessageForSelection();
   }
   updateCursor(point);
 });
+confirmAlignmentButton.addEventListener("click", confirmLaserAlignment);
+cancelAlignmentButton.addEventListener("click", cancelLaserAlignment);
 window.addEventListener("resize", resizeCanvas);
 resizeCanvas();
 updateHud();

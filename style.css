@@ -72,6 +72,34 @@ canvas {
   color: #a9b99b;
 }
 
+.alignment-controls {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.alignment-controls button {
+  padding: 6px 10px;
+  border: 1px solid #718761;
+  border-radius: 5px;
+  background: #344b38;
+  color: #e6ecd9;
+  font: inherit;
+}
+
+.alignment-controls button:not(:disabled) {
+  cursor: pointer;
+}
+
+.alignment-controls button:not(:disabled):hover {
+  border-color: #c6d99b;
+  background: #405b43;
+}
+
+.alignment-controls button:disabled {
+  opacity: 0.5;
+}
+
 @media (max-width: 640px) {
   .hud {
     align-items: flex-start;

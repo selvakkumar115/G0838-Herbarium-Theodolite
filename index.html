@@ -19,8 +19,13 @@
           <p>Position: <output id="player-position">425, 416</output></p>
           <p>Selected nodes: <output id="selected-node">None</output></p>
           <p>Theodolite: <output id="interaction-status" aria-live="polite">Click the instrument to select it.</output></p>
+          <p>Alignment: <output id="alignment-status" aria-live="polite">Select two nodes, then click the theodolite.</output></p>
         </div>
-        <p class="controls-hint">Move with WASD or arrow keys · Click the theodolite to aim</p>
+        <div class="alignment-controls">
+          <button id="confirm-alignment" type="button" disabled>Confirm alignment</button>
+          <button id="cancel-alignment" type="button" disabled>Cancel</button>
+        </div>
+        <p class="controls-hint">WASD / arrows: move · Select two nodes, click the theodolite, then aim at node 2</p>
       </section>
     </main>
   </body>
