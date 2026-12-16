@@ -15,9 +15,14 @@ if (!context) {
 const sceneWidth = 960;
 const sceneHeight = 540;
 const positionOutput = document.getElementById("player-position");
+const selectedNodeOutput = document.getElementById("selected-node");
 const interactionOutput = document.getElementById("interaction-status");
 
-if (!(positionOutput instanceof HTMLOutputElement) || !(interactionOutput instanceof HTMLOutputElement)) {
+if (
+  !(positionOutput instanceof HTMLOutputElement) ||
+  !(selectedNodeOutput instanceof HTMLOutputElement) ||
+  !(interactionOutput instanceof HTMLOutputElement)
+) {
   throw new Error("Required game HUD output elements were not found.");
 }
 
@@ -33,8 +38,33 @@ const movementSpeed = 190;
 const playerBounds = { left: 28, right: 932, top: 76, bottom: 430 };
 const theodolite = { x: 718, y: 370, selected: false };
 const aimPoint = { x: 850, y: 220 };
+let selectedNodeId = null;
+const nodes = [
+  { id: "N-01", charge: "positive", x: 190, y: 180, radius: 15 },
+  { id: "N-02", charge: "negative", x: 390, y: 265, radius: 15 },
+  { id: "N-03", charge: "positive", x: 570, y: 155, radius: 15 },
+  { id: "N-04", charge: "negative", x: 785, y: 225, radius: 15 },
+  { id: "N-05", charge: "positive", x: 870, y: 330, radius: 15 }
+];
+const chargeStyles = {
+  positive: {
+    label: "POSITIVE",
+    symbol: "+",
+    color: "#ffd184",
+    darkColor: "#a85d43",
+    glow: "rgba(255, 171, 90, 0.48)"
+  },
+  negative: {
+    label: "NEGATIVE",
+    symbol: "-",
+    color: "#9cecf1",
+    darkColor: "#377a92",
+    glow: "rgba(89, 205, 239, 0.48)"
+  }
+};
 let interactionMessage = "Click the instrument to select it.";
 let displayedPosition = "";
+let displayedNodeSelection = "";
 let displayedInteraction = "";
 
 function drawBackground() {
@@ -288,7 +318,92 @@ function drawEnvironmentalDetails() {
   context.stroke();
 }
 
-function renderScene() {
+function drawEnergyNode(node, time) {
+  const style = chargeStyles[node.charge];
+  const selected = node.id === selectedNodeId;
+  const pulse = 0.5 + Math.sin(time / 430 + node.x) * 0.5;
+  const glowRadius = node.radius * 2.5 + pulse * 7;
+  const glow = context.createRadialGradient(node.x, node.y, 2, node.x, node.y, glowRadius);
+  glow.addColorStop(0, style.glow);
+  glow.addColorStop(1, "rgba(20, 32, 27, 0)");
+  context.fillStyle = glow;
+  context.fillRect(
+    node.x - glowRadius,
+    node.y - glowRadius,
+    glowRadius * 2,
+    glowRadius * 2
+  );
+
+  context.strokeStyle = style.glow;
+  context.lineWidth = 1.5;
+  context.beginPath();
+  context.ellipse(node.x, node.y, node.radius + 5, node.radius + 9, time / 1800, 0, Math.PI * 2);
+  context.stroke();
+
+  context.strokeStyle = "#88ac73";
+  context.lineWidth = 1.5;
+  context.beginPath();
+  context.moveTo(node.x + 3, node.y + node.radius - 1);
+  context.quadraticCurveTo(node.x + 8, node.y + 21, node.x + 17, node.y + 22);
+  context.stroke();
+  drawLeaf(node.x + 7, node.y + 16, 0.2, 13, 4, "#a9c77d");
+
+  const orb = context.createRadialGradient(
+    node.x - 5,
+    node.y - 7,
+    1,
+    node.x,
+    node.y,
+    node.radius
+  );
+  orb.addColorStop(0, "#f5f0d7");
+  orb.addColorStop(0.35, style.color);
+  orb.addColorStop(1, style.darkColor);
+  context.fillStyle = orb;
+  context.beginPath();
+  context.arc(node.x, node.y, node.radius, 0, Math.PI * 2);
+  context.fill();
+  context.strokeStyle = style.color;
+  context.lineWidth = 1.5;
+  context.stroke();
+
+  context.fillStyle = "#21332b";
+  context.font = "bold 17px 'Segoe UI', sans-serif";
+  context.textAlign = "center";
+  context.textBaseline = "middle";
+  context.fillText(style.symbol, node.x, node.y + 1);
+
+  if (selected) {
+    context.save();
+    context.setLineDash([4, 4]);
+    context.lineDashOffset = -time / 70;
+    context.strokeStyle = "#f4f0ce";
+    context.lineWidth = 2;
+    context.beginPath();
+    context.arc(node.x, node.y, node.radius + 12 + pulse * 2, 0, Math.PI * 2);
+    context.stroke();
+    context.restore();
+  }
+
+  const labelY = node.y - 57;
+  context.fillStyle = "rgba(17, 30, 24, 0.84)";
+  context.fillRect(node.x - 46, labelY, 92, 32);
+  context.strokeStyle = selected ? "#f4f0ce" : "rgba(205, 222, 191, 0.42)";
+  context.lineWidth = selected ? 1.5 : 1;
+  context.strokeRect(node.x - 46, labelY, 92, 32);
+  context.font = "600 10px 'Segoe UI', sans-serif";
+  context.fillStyle = "#e6ecd9";
+  context.fillText(node.id, node.x, labelY + 11);
+  context.font = "600 9px 'Segoe UI', sans-serif";
+  context.fillStyle = style.color;
+  context.fillText(style.label, node.x, labelY + 24);
+}
+
+function drawNodes(time) {
+  nodes.forEach((node) => drawEnergyNode(node, time));
+}
+
+function renderScene(time = 0) {
   context.clearRect(0, 0, sceneWidth, sceneHeight);
   drawBackground();
   drawGlasshouse();
@@ -298,6 +413,7 @@ function renderScene() {
   drawPlant(645, 433, 1.2, "#719b61", "wide");
   drawPlant(862, 420, 1.15, "#829f62", "slim");
   drawEnvironmentalDetails();
+  drawNodes(time);
   drawTheodolite();
   drawPlayer();
 }
@@ -440,9 +556,17 @@ function drawPlayer() {
 
 function updateHud() {
   const position = `${Math.round(player.x)}, ${Math.round(player.y)}`;
+  const selectedNode = nodes.find((node) => node.id === selectedNodeId);
+  const nodeSelection = selectedNode
+    ? `${selectedNode.id} · ${selectedNode.charge.toUpperCase()}`
+    : "None";
   if (displayedPosition !== position) {
     positionOutput.value = position;
     displayedPosition = position;
+  }
+  if (displayedNodeSelection !== nodeSelection) {
+    selectedNodeOutput.value = nodeSelection;
+    displayedNodeSelection = nodeSelection;
   }
   if (displayedInteraction !== interactionMessage) {
     interactionOutput.value = interactionMessage;
@@ -483,12 +607,16 @@ function getCanvasPoint(event) {
   };
 }
 
+function findNodeAt(point) {
+  return nodes.find((node) => Math.hypot(point.x - node.x, point.y - node.y) <= node.radius + 14);
+}
+
 function isTheodoliteAt(point) {
   return Math.hypot(point.x - theodolite.x, point.y - theodolite.y) < 58;
 }
 
 function updateCursor(point) {
-  canvas.style.cursor = isTheodoliteAt(point)
+  canvas.style.cursor = findNodeAt(point) || isTheodoliteAt(point)
     ? "pointer"
     : theodolite.selected ? "crosshair" : "default";
 }
@@ -519,7 +647,7 @@ function gameLoop(time) {
   gameLoop.previousTime = time;
   updatePlayer(deltaTime);
   updateHud();
-  renderScene();
+  renderScene(time);
   requestAnimationFrame(gameLoop);
 }
 
@@ -547,14 +675,26 @@ canvas.addEventListener("pointerdown", (event) => {
   if (event.button !== 0) return;
 
   const point = getCanvasPoint(event);
-  if (isTheodoliteAt(point)) {
+  const clickedNode = findNodeAt(point);
+  if (clickedNode) {
+    if (selectedNodeId === clickedNode.id) {
+      selectedNodeId = null;
+      interactionMessage = "Node selection cleared.";
+    } else {
+      selectedNodeId = clickedNode.id;
+      theodolite.selected = false;
+      interactionMessage = `${clickedNode.id} selected · ${clickedNode.charge} charge.`;
+    }
+  } else if (isTheodoliteAt(point)) {
+    selectedNodeId = null;
     theodolite.selected = !theodolite.selected;
     interactionMessage = theodolite.selected
       ? "Selected — move the pointer to aim."
       : "Theodolite deselected.";
-  } else if (theodolite.selected) {
+  } else if (theodolite.selected || selectedNodeId !== null) {
     theodolite.selected = false;
-    interactionMessage = "Theodolite deselected.";
+    selectedNodeId = null;
+    interactionMessage = "Selection cleared.";
   }
   updateCursor(point);
 });
