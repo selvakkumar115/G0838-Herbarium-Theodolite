@@ -96,6 +96,10 @@ canvas {
   background: #526e4e;
 }
 
+.completion-card button[hidden] {
+  display: none;
+}
+
 .hud {
   display: flex;
   justify-content: space-between;
@@ -133,8 +137,44 @@ canvas {
   color: #b8f5b0;
 }
 
+.hud output[data-state="warning"] {
+  color: #ffd184;
+}
+
+.hud output[data-state="blocked"] {
+  color: #ff9a76;
+}
+
 .controls-hint {
   color: #a9b99b;
+}
+
+.level-controls {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.level-controls button {
+  padding: 4px 8px;
+  border: 1px solid #718761;
+  border-radius: 5px;
+  background: #344b38;
+  color: #e6ecd9;
+  font: inherit;
+}
+
+.level-controls button:not(:disabled) {
+  cursor: pointer;
+}
+
+.level-controls button[aria-pressed="true"] {
+  border-color: #c6d99b;
+  background: #526e4e;
+}
+
+.level-controls button:disabled {
+  opacity: 0.5;
 }
 
 .alignment-controls {

@@ -17,21 +17,29 @@
         </canvas>
         <section id="level-complete" class="level-complete" aria-labelledby="completion-title" hidden>
           <div class="completion-card">
-            <p class="completion-kicker">LEVEL 1 COMPLETE</p>
+            <p id="completion-kicker" class="completion-kicker">LEVEL 1 COMPLETE</p>
             <h2 id="completion-title">The conservatory is connected!</h2>
-            <p>You built both straight, opposite-charge viaduct rails.</p>
+            <p id="completion-copy">You built both straight, opposite-charge viaduct rails.</p>
             <button id="restart-level" type="button">Restart Level 1</button>
+            <button id="continue-level" type="button" hidden>Continue to Level 2</button>
+            <button id="return-level-one" type="button" hidden>Return to Level 1</button>
           </div>
         </section>
       </div>
       <section class="hud" aria-label="Game status">
         <div class="hud-readouts">
+          <p>Current level: <output id="current-level">1</output></p>
+          <div class="level-controls" aria-label="Level selection">
+            <button id="level-one-button" type="button" aria-pressed="true">Level 1</button>
+            <button id="level-two-button" type="button" aria-pressed="false" disabled>Level 2 (Locked)</button>
+          </div>
           <p>Position: <output id="player-position">425, 416</output></p>
           <p>Selected nodes: <output id="selected-node">None</output></p>
           <p>Completed rails: <output id="rail-count">0</output></p>
-          <p>Level 1 objective: <output id="level-progress">0 / 2 rails</output></p>
+          <p>Objective progress: <output id="level-progress">0 / 2 required rails</output></p>
           <p>Theodolite: <output id="interaction-status" aria-live="polite">Click the instrument to select it.</output></p>
           <p>Alignment: <output id="alignment-status" aria-live="polite">Select two nodes, then click the theodolite.</output></p>
+          <p id="contamination-row" hidden>Contamination: <output id="contamination-status" aria-live="polite">No spores in this level.</output></p>
           <p>Tutorial: <output id="tutorial-instruction" aria-live="polite">Step 1: Select one positive and one negative node.</output></p>
         </div>
         <div class="alignment-controls">
