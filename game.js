@@ -226,11 +226,17 @@ const levels = {
     chasms: levelFiveChasms
   }
 };
+const unlockStorageKey = "herbarium-theodolite-unlocked-level";
+const storedUnlockedLevel = Number(localStorage.getItem(unlockStorageKey));
+const initialUnlockedLevel =
+  Number.isInteger(storedUnlockedLevel) && storedUnlockedLevel >= 1 && storedUnlockedLevel <= 5
+    ? storedUnlockedLevel
+    : 1;
 const railCollisionMargin = 8;
 const railRecoveryDelay = 900;
 let nodes = levelOneNodes;
 let currentLevel = 1;
-let unlockedLevel = 1;
+let unlockedLevel = initialUnlockedLevel;
 let sporePositions = [];
 let sporeInterfering = false;
 const chargeStyles = {
@@ -1395,6 +1401,23 @@ function updateHud(time = gameClock) {
   levelFiveButton.disabled = unlockedLevel < 5;
   levelFiveButton.textContent = unlockedLevel < 5 ? "Level 5 (Locked)" : "Level 5";
   levelFiveButton.setAttribute("aria-pressed", String(currentLevel === 5));
+  levelOneButton.setAttribute("aria-label", "Level 1 — unlocked");
+  levelTwoButton.setAttribute(
+    "aria-label",
+    unlockedLevel < 2 ? "Level 2 — locked" : "Level 2 — unlocked"
+  );
+  levelThreeButton.setAttribute(
+    "aria-label",
+    unlockedLevel < 3 ? "Level 3 — locked" : "Level 3 — unlocked"
+  );
+  levelFourButton.setAttribute(
+    "aria-label",
+    unlockedLevel < 4 ? "Level 4 — locked" : "Level 4 — unlocked"
+  );
+  levelFiveButton.setAttribute(
+    "aria-label",
+    unlockedLevel < 5 ? "Level 5 — locked" : "Level 5 — unlocked"
+  );
   if (displayedTutorial !== tutorialInstruction) {
     tutorialOutput.value = tutorialInstruction;
     displayedTutorial = tutorialInstruction;
@@ -1621,7 +1644,10 @@ function confirmLaserAlignment() {
 }
 
 function completeCurrentLevel() {
-  if (currentLevel < 5) unlockedLevel = Math.max(unlockedLevel, currentLevel + 1);
+  if (currentLevel < 5 && currentLevel + 1 > unlockedLevel) {
+    unlockedLevel = currentLevel + 1;
+    localStorage.setItem(unlockStorageKey, String(unlockedLevel));
+  }
   levelElapsedMs = Math.max(0, gameClock - levelStartedAt);
   levelComplete = true;
   laserAlignment.active = false;
@@ -1645,6 +1671,9 @@ function completeCurrentLevel() {
     "You built five valid rails through the faster Canopy, Atrium, and Rootwalk spore zones.",
     "You built six rails through four fast spore zones and bridged every suspended chasm."
   ][currentLevel];
+  completionCopy.textContent += currentLevel < 5
+    ? ` Level ${currentLevel + 1} is unlocked and saved for your next visit.`
+    : " All five levels are complete.";
   restartLevelButton.textContent = `Restart Level ${currentLevel}`;
   continueLevelButton.hidden = currentLevel >= 5;
   if (currentLevel < 5) {
@@ -1700,7 +1729,10 @@ function togglePause() {
 }
 
 function startLevel(levelNumber) {
-  if (levelNumber > unlockedLevel || !levels[levelNumber]) return;
+  if (!Number.isInteger(levelNumber) || levelNumber < 1 ||
+      levelNumber > unlockedLevel || !levels[levelNumber]) {
+    return;
+  }
   currentLevel = levelNumber;
   nodes = levels[currentLevel].nodes;
   restartCurrentLevel();

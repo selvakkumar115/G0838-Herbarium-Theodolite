@@ -11,3 +11,5 @@ Levels 1 through 5 are playable. Complete each level to unlock the next. Level 1
 The HUD shows the current level score (100 points per confirmed rail), elapsed level time in minutes and seconds, and a progress bar for the level's required rails. Restarting a level resets its score and timer.
 
 Use Pause to freeze the game clock, spores, and movement; Resume continues the current attempt. Restart level clears progress and restarts the currently selected level.
+
+Completing each level unlocks the next one in order. The highest unlocked level is saved in this browser, so unlocked levels remain available after reopening the game.
