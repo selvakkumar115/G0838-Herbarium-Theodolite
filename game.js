@@ -33,7 +33,10 @@ const contaminationMeter = document.getElementById("contamination-meter");
 const confirmAlignmentButton = document.getElementById("confirm-alignment");
 const cancelAlignmentButton = document.getElementById("cancel-alignment");
 const completionOverlay = document.getElementById("level-complete");
+const pauseOverlay = document.getElementById("game-paused");
 const restartLevelButton = document.getElementById("restart-level");
+const restartCurrentLevelButton = document.getElementById("restart-current-level");
+const pauseResumeButton = document.getElementById("pause-resume");
 const continueLevelButton = document.getElementById("continue-level");
 const returnPreviousLevelButton = document.getElementById("return-previous-level");
 const levelOneButton = document.getElementById("level-one-button");
@@ -65,7 +68,10 @@ if (
   !(confirmAlignmentButton instanceof HTMLButtonElement) ||
   !(cancelAlignmentButton instanceof HTMLButtonElement) ||
   !(completionOverlay instanceof HTMLElement) ||
+  !(pauseOverlay instanceof HTMLElement) ||
   !(restartLevelButton instanceof HTMLButtonElement) ||
+  !(restartCurrentLevelButton instanceof HTMLButtonElement) ||
+  !(pauseResumeButton instanceof HTMLButtonElement) ||
   !(continueLevelButton instanceof HTMLButtonElement) ||
   !(returnPreviousLevelButton instanceof HTMLButtonElement) ||
   !(levelOneButton instanceof HTMLButtonElement) ||
@@ -258,7 +264,9 @@ let displayedLevelTime = "";
 let displayedContamination = "";
 let displayedRailContaminationCount = "";
 let levelComplete = false;
-let levelStartedAt = performance.now();
+let gameClock = 0;
+let gamePaused = false;
+let levelStartedAt = gameClock;
 let levelElapsedMs = 0;
 
 function drawBackground() {
@@ -1094,7 +1102,7 @@ function drawAlignmentGuide(time) {
   );
 }
 
-function renderScene(time = 0) {
+function renderScene(time = gameClock) {
   context.clearRect(0, 0, sceneWidth, sceneHeight);
   drawBackground();
   drawGlasshouse();
@@ -1259,7 +1267,7 @@ function formatLevelTime(milliseconds) {
   return `${minutes}:${seconds}`;
 }
 
-function updateHud(time = performance.now()) {
+function updateHud(time = gameClock) {
   const position = `${Math.round(player.x)}, ${Math.round(player.y)}`;
   const nodeSelection = selectedNodeIds
     .map((id) => nodes.find((node) => node.id === id))
@@ -1406,12 +1414,16 @@ function updateHud(time = performance.now()) {
         ? "warning"
         : laserAlignment.aligned ? "valid" : "aiming"
     : levelComplete || alignmentMessage.startsWith("Rail connection confirmed") ? "valid" : "idle";
-  confirmAlignmentButton.disabled = !laserAlignment.active ||
+  confirmAlignmentButton.disabled = gamePaused ||
+    !laserAlignment.active ||
     !laserAlignment.aligned ||
     !validation.valid ||
     sporeInterfering ||
     selectedPairAlreadyConnected();
-  cancelAlignmentButton.disabled = !laserAlignment.active;
+  cancelAlignmentButton.disabled = gamePaused || !laserAlignment.active;
+  pauseResumeButton.disabled = levelComplete;
+  pauseResumeButton.textContent = gamePaused ? "Resume" : "Pause";
+  pauseResumeButton.setAttribute("aria-pressed", String(gamePaused));
 }
 
 function getTutorialInstruction() {
@@ -1589,7 +1601,7 @@ function confirmLaserAlignment() {
   completedRails.push({
     startId: startNode.id,
     targetId: targetNode.id,
-    createdAt: performance.now(),
+    createdAt: gameClock,
     contaminatedUntil: 0,
     sporeContact: false,
     contaminated: false,
@@ -1610,7 +1622,7 @@ function confirmLaserAlignment() {
 
 function completeCurrentLevel() {
   if (currentLevel < 5) unlockedLevel = Math.max(unlockedLevel, currentLevel + 1);
-  levelElapsedMs = Math.max(0, performance.now() - levelStartedAt);
+  levelElapsedMs = Math.max(0, gameClock - levelStartedAt);
   levelComplete = true;
   laserAlignment.active = false;
   laserAlignment.aligned = false;
@@ -1650,8 +1662,10 @@ function completeCurrentLevel() {
 function restartCurrentLevel() {
   completedRails.length = 0;
   selectedNodeIds.length = 0;
+  gamePaused = false;
+  pauseOverlay.hidden = true;
   levelComplete = false;
-  levelStartedAt = performance.now();
+  levelStartedAt = gameClock;
   levelElapsedMs = 0;
   laserAlignment.active = false;
   laserAlignment.angle = 0;
@@ -1670,9 +1684,19 @@ function restartCurrentLevel() {
   completionOverlay.hidden = true;
   interactionMessage = "Click the instrument to select it.";
   alignmentMessage = "Select two nodes, then click the theodolite.";
-  updateSporePositions(performance.now());
-  updateHud();
-  renderScene();
+  updateSporePositions(gameClock);
+  updateHud(gameClock);
+  renderScene(gameClock);
+}
+
+function togglePause() {
+  if (levelComplete) return;
+
+  gamePaused = !gamePaused;
+  if (gamePaused) movementKeys.clear();
+  pauseOverlay.hidden = !gamePaused;
+  updateHud(gameClock);
+  renderScene(gameClock);
 }
 
 function startLevel(levelNumber) {
@@ -1710,17 +1734,21 @@ function resizeCanvas() {
     0,
     0
   );
-  renderScene();
+  renderScene(gameClock);
 }
 
 function gameLoop(time) {
-  const deltaTime = Math.min((time - gameLoop.previousTime) / 1000, 0.05);
+  const elapsedMs = Math.max(0, time - gameLoop.previousTime);
   gameLoop.previousTime = time;
-  updateSporePositions(time);
-  updateRailContamination(time);
-  updatePlayer(deltaTime);
-  updateHud(time);
-  renderScene(time);
+  if (!gamePaused) {
+    const deltaTime = Math.min(elapsedMs / 1000, 0.05);
+    gameClock += Math.min(elapsedMs, 50);
+    updateSporePositions(gameClock);
+    updateRailContamination(gameClock);
+    updatePlayer(deltaTime);
+  }
+  updateHud(gameClock);
+  renderScene(gameClock);
   requestAnimationFrame(gameLoop);
 }
 
@@ -1729,7 +1757,7 @@ window.addEventListener("keydown", (event) => {
   const key = event.key.toLowerCase();
   if (["w", "a", "s", "d", "arrowup", "arrowleft", "arrowdown", "arrowright"].includes(key)) {
     event.preventDefault();
-    movementKeys.add(key);
+    if (!gamePaused) movementKeys.add(key);
   }
 });
 window.addEventListener("keyup", (event) => {
@@ -1737,7 +1765,7 @@ window.addEventListener("keyup", (event) => {
 });
 window.addEventListener("blur", () => movementKeys.clear());
 canvas.addEventListener("pointermove", (event) => {
-  if (levelComplete) return;
+  if (levelComplete || gamePaused) return;
 
   const point = getCanvasPoint(event);
   const hoveredNode = findNodeAt(point);
@@ -1767,7 +1795,7 @@ canvas.addEventListener("pointerleave", () => {
   canvas.style.cursor = theodolite.selected ? "crosshair" : "default";
 });
 canvas.addEventListener("pointerdown", (event) => {
-  if (event.button !== 0 || levelComplete) return;
+  if (event.button !== 0 || levelComplete || gamePaused) return;
 
   const point = getCanvasPoint(event);
   const clickedNode = findNodeAt(point);
@@ -1818,6 +1846,8 @@ canvas.addEventListener("pointerdown", (event) => {
 confirmAlignmentButton.addEventListener("click", confirmLaserAlignment);
 cancelAlignmentButton.addEventListener("click", cancelLaserAlignment);
 restartLevelButton.addEventListener("click", restartCurrentLevel);
+restartCurrentLevelButton.addEventListener("click", restartCurrentLevel);
+pauseResumeButton.addEventListener("click", togglePause);
 continueLevelButton.addEventListener("click", () => startLevel(currentLevel + 1));
 returnPreviousLevelButton.addEventListener("click", () => startLevel(currentLevel - 1));
 levelOneButton.addEventListener("click", () => startLevel(1));
