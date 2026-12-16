@@ -16,6 +16,7 @@ const sceneWidth = 960;
 const sceneHeight = 540;
 const positionOutput = document.getElementById("player-position");
 const selectedNodeOutput = document.getElementById("selected-node");
+const railCountOutput = document.getElementById("rail-count");
 const interactionOutput = document.getElementById("interaction-status");
 const alignmentOutput = document.getElementById("alignment-status");
 const confirmAlignmentButton = document.getElementById("confirm-alignment");
@@ -24,6 +25,7 @@ const cancelAlignmentButton = document.getElementById("cancel-alignment");
 if (
   !(positionOutput instanceof HTMLOutputElement) ||
   !(selectedNodeOutput instanceof HTMLOutputElement) ||
+  !(railCountOutput instanceof HTMLOutputElement) ||
   !(interactionOutput instanceof HTMLOutputElement) ||
   !(alignmentOutput instanceof HTMLOutputElement) ||
   !(confirmAlignmentButton instanceof HTMLButtonElement) ||
@@ -45,7 +47,7 @@ const playerBounds = { left: 28, right: 932, top: 76, bottom: 430 };
 const theodolite = { x: 718, y: 370, selected: false };
 const aimPoint = { x: 850, y: 220 };
 const laserAlignment = { active: false, angle: 0, aligned: false };
-const confirmedBeams = [];
+const completedRails = [];
 const selectedNodeIds = [];
 let hoveredNodeId = null;
 const nodes = [
@@ -75,6 +77,7 @@ let interactionMessage = "Click the instrument to select it.";
 let alignmentMessage = "Select two nodes, then click the theodolite.";
 let displayedPosition = "";
 let displayedNodeSelection = "";
+let displayedRailCount = "";
 let displayedInteraction = "";
 let displayedAlignment = "";
 
@@ -429,6 +432,20 @@ function getSelectedNodes() {
   return selectedNodeIds.map((id) => nodes.find((node) => node.id === id));
 }
 
+function hasCompletedRail(startNode, targetNode) {
+  return completedRails.some(
+    (rail) =>
+      (rail.startId === startNode.id && rail.targetId === targetNode.id) ||
+      (rail.startId === targetNode.id && rail.targetId === startNode.id)
+  );
+}
+
+function selectedPairAlreadyConnected() {
+  if (selectedNodeIds.length !== 2) return false;
+  const [startNode, targetNode] = getSelectedNodes();
+  return hasCompletedRail(startNode, targetNode);
+}
+
 function isLaserAligned() {
   if (!laserAlignment.active || selectedNodeIds.length !== 2) return false;
 
@@ -465,12 +482,44 @@ function drawLaserBeam(start, end, time, aligned) {
   context.restore();
 }
 
-function drawConfirmedBeams(time) {
-  confirmedBeams.forEach((beam) => {
-    const startNode = nodes.find((node) => node.id === beam.startId);
-    const targetNode = nodes.find((node) => node.id === beam.targetId);
+function drawRailCreationEffect(rail, startNode, targetNode, time) {
+  const age = time - rail.createdAt;
+  if (age < 0 || age > 900) return;
+
+  const progress = age / 900;
+  [startNode, targetNode].forEach((node) => {
+    context.save();
+    context.globalAlpha = 1 - progress;
+    context.strokeStyle = "#dcffc4";
+    context.lineWidth = 2;
+    context.beginPath();
+    context.arc(node.x, node.y, node.radius + 9 + progress * 24, 0, Math.PI * 2);
+    context.stroke();
+
+    for (let spark = 0; spark < 6; spark += 1) {
+      const angle = (Math.PI * 2 * spark) / 6 + progress;
+      context.beginPath();
+      context.moveTo(
+        node.x + Math.cos(angle) * (node.radius + 8),
+        node.y + Math.sin(angle) * (node.radius + 8)
+      );
+      context.lineTo(
+        node.x + Math.cos(angle) * (node.radius + 17),
+        node.y + Math.sin(angle) * (node.radius + 17)
+      );
+      context.stroke();
+    }
+    context.restore();
+  });
+}
+
+function drawCompletedRails(time) {
+  completedRails.forEach((rail) => {
+    const startNode = nodes.find((node) => node.id === rail.startId);
+    const targetNode = nodes.find((node) => node.id === rail.targetId);
     if (startNode && targetNode) {
       drawLaserBeam(startNode, targetNode, time, true);
+      drawRailCreationEffect(rail, startNode, targetNode, time);
     }
   });
 }
@@ -508,7 +557,7 @@ function renderScene(time = 0) {
   drawPlant(645, 433, 1.2, "#719b61", "wide");
   drawPlant(862, 420, 1.15, "#829f62", "slim");
   drawEnvironmentalDetails();
-  drawConfirmedBeams(time);
+  drawCompletedRails(time);
   drawAlignmentGuide(time);
   drawNodes(time);
   drawTheodolite();
@@ -665,6 +714,11 @@ function updateHud() {
     selectedNodeOutput.value = nodeSelection;
     displayedNodeSelection = nodeSelection;
   }
+  const railCount = String(completedRails.length);
+  if (displayedRailCount !== railCount) {
+    railCountOutput.value = railCount;
+    displayedRailCount = railCount;
+  }
   if (displayedInteraction !== interactionMessage) {
     interactionOutput.value = interactionMessage;
     displayedInteraction = interactionMessage;
@@ -673,7 +727,8 @@ function updateHud() {
     alignmentOutput.value = alignmentMessage;
     displayedAlignment = alignmentMessage;
   }
-  confirmAlignmentButton.disabled = !laserAlignment.active || !laserAlignment.aligned;
+  confirmAlignmentButton.disabled =
+    !laserAlignment.active || !laserAlignment.aligned || selectedPairAlreadyConnected();
   cancelAlignmentButton.disabled = !laserAlignment.active;
 }
 
@@ -746,6 +801,13 @@ function beginLaserAlignment() {
   }
 
   const [startNode, targetNode] = getSelectedNodes();
+  if (hasCompletedRail(startNode, targetNode)) {
+    interactionMessage = `A permanent rail already connects ${startNode.id} and ${targetNode.id}.`;
+    alignmentMessage = "Choose a different node pair to create another rail.";
+    theodolite.selected = false;
+    return;
+  }
+
   const targetAngle = Math.atan2(targetNode.y - startNode.y, targetNode.x - startNode.x);
   laserAlignment.active = true;
   laserAlignment.aligned = false;
@@ -759,13 +821,18 @@ function confirmLaserAlignment() {
   if (!laserAlignment.active || !isLaserAligned()) return;
 
   const [startNode, targetNode] = getSelectedNodes();
-  const alreadyConfirmed = confirmedBeams.some(
-    (beam) => beam.startId === startNode.id && beam.targetId === targetNode.id
-  );
-  if (!alreadyConfirmed) {
-    confirmedBeams.push({ startId: startNode.id, targetId: targetNode.id });
+  if (hasCompletedRail(startNode, targetNode)) {
+    laserAlignment.aligned = false;
+    interactionMessage = `A permanent rail already connects ${startNode.id} and ${targetNode.id}.`;
+    alignmentMessage = "Choose a different node pair to create another rail.";
+    return;
   }
 
+  completedRails.push({
+    startId: startNode.id,
+    targetId: targetNode.id,
+    createdAt: performance.now()
+  });
   laserAlignment.active = false;
   laserAlignment.aligned = false;
   theodolite.selected = false;
