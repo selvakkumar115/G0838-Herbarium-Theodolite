@@ -36,6 +36,7 @@ const returnPreviousLevelButton = document.getElementById("return-previous-level
 const levelOneButton = document.getElementById("level-one-button");
 const levelTwoButton = document.getElementById("level-two-button");
 const levelThreeButton = document.getElementById("level-three-button");
+const levelFourButton = document.getElementById("level-four-button");
 const completionKicker = document.getElementById("completion-kicker");
 const completionTitle = document.getElementById("completion-title");
 const completionCopy = document.getElementById("completion-copy");
@@ -63,6 +64,7 @@ if (
   !(levelOneButton instanceof HTMLButtonElement) ||
   !(levelTwoButton instanceof HTMLButtonElement) ||
   !(levelThreeButton instanceof HTMLButtonElement) ||
+  !(levelFourButton instanceof HTMLButtonElement) ||
   !(completionKicker instanceof HTMLElement) ||
   !(completionTitle instanceof HTMLElement) ||
   !(completionCopy instanceof HTMLElement)
@@ -111,6 +113,18 @@ const levelThreeNodes = [
   { id: "L3-07", charge: "positive", x: 850, y: 115, radius: 15 },
   { id: "L3-08", charge: "negative", x: 120, y: 330, radius: 15 }
 ];
+const levelFourNodes = [
+  { id: "L4-01", charge: "positive", x: 100, y: 110, radius: 15 },
+  { id: "L4-02", charge: "negative", x: 285, y: 265, radius: 15 },
+  { id: "L4-03", charge: "positive", x: 310, y: 100, radius: 15 },
+  { id: "L4-04", charge: "negative", x: 475, y: 295, radius: 15 },
+  { id: "L4-05", charge: "positive", x: 500, y: 115, radius: 15 },
+  { id: "L4-06", charge: "negative", x: 675, y: 300, radius: 15 },
+  { id: "L4-07", charge: "positive", x: 700, y: 115, radius: 15 },
+  { id: "L4-08", charge: "negative", x: 865, y: 280, radius: 15 },
+  { id: "L4-09", charge: "positive", x: 875, y: 100, radius: 15 },
+  { id: "L4-10", charge: "negative", x: 105, y: 350, radius: 15 }
+];
 const levelTwoSporeSources = [
   { x: 480, amplitudeX: 420, y: 200, amplitudeY: 62, speed: 0.00072, phase: 0.2, radius: 9 },
   { x: 480, amplitudeX: 390, y: 320, amplitudeY: 58, speed: 0.00053, phase: 2.4, radius: 8 },
@@ -122,6 +136,15 @@ const levelThreeSporeSources = [
   { x: 480, amplitudeX: 420, y: 292, amplitudeY: 45, speed: 0.00047, phase: 3.4, radius: 9 },
   { x: 480, amplitudeX: 390, y: 370, amplitudeY: 34, speed: 0.00062, phase: 4.7, radius: 7 },
   { x: 480, amplitudeX: 360, y: 242, amplitudeY: 92, speed: 0.00034, phase: 5.8, radius: 8 }
+];
+const levelFourSporeSources = [
+  { x: 160, amplitudeX: 145, y: 125, amplitudeY: 36, speed: 0.00165, phase: 0.3, radius: 8, zone: "Canopy", glowColor: "rgba(255, 183, 116, 0.58)", coreColor: "rgba(255, 226, 178, 0.9)", moteColor: "rgba(255, 194, 139, 0.25)" },
+  { x: 160, amplitudeX: 145, y: 215, amplitudeY: 38, speed: 0.0018, phase: 1.7, radius: 7, zone: "Canopy", glowColor: "rgba(255, 183, 116, 0.58)", coreColor: "rgba(255, 226, 178, 0.9)", moteColor: "rgba(255, 194, 139, 0.25)" },
+  { x: 480, amplitudeX: 180, y: 145, amplitudeY: 42, speed: 0.00155, phase: 2.3, radius: 8, zone: "Atrium", glowColor: "rgba(122, 224, 222, 0.56)", coreColor: "rgba(203, 255, 235, 0.9)", moteColor: "rgba(153, 241, 218, 0.25)" },
+  { x: 480, amplitudeX: 185, y: 250, amplitudeY: 55, speed: 0.00175, phase: 3.2, radius: 9, zone: "Atrium", glowColor: "rgba(122, 224, 222, 0.56)", coreColor: "rgba(203, 255, 235, 0.9)", moteColor: "rgba(153, 241, 218, 0.25)" },
+  { x: 480, amplitudeX: 175, y: 360, amplitudeY: 34, speed: 0.00165, phase: 4.4, radius: 7, zone: "Atrium", glowColor: "rgba(122, 224, 222, 0.56)", coreColor: "rgba(203, 255, 235, 0.9)", moteColor: "rgba(153, 241, 218, 0.25)" },
+  { x: 800, amplitudeX: 145, y: 205, amplitudeY: 45, speed: 0.0017, phase: 5.1, radius: 8, zone: "Rootwalk", glowColor: "rgba(197, 211, 109, 0.58)", coreColor: "rgba(241, 244, 173, 0.9)", moteColor: "rgba(209, 229, 126, 0.25)" },
+  { x: 800, amplitudeX: 145, y: 325, amplitudeY: 42, speed: 0.00185, phase: 6.1, radius: 8, zone: "Rootwalk", glowColor: "rgba(197, 211, 109, 0.58)", coreColor: "rgba(241, 244, 173, 0.9)", moteColor: "rgba(209, 229, 126, 0.25)" }
 ];
 const levels = {
   1: { nodes: levelOneNodes, requiredRails: 2, alignmentToleranceDegrees: 3, sporeSources: [] },
@@ -136,6 +159,12 @@ const levels = {
     requiredRails: 4,
     alignmentToleranceDegrees: 1.5,
     sporeSources: levelThreeSporeSources
+  },
+  4: {
+    nodes: levelFourNodes,
+    requiredRails: 5,
+    alignmentToleranceDegrees: 1,
+    sporeSources: levelFourSporeSources
   }
 };
 const railCollisionMargin = 8;
@@ -453,6 +482,45 @@ function drawSuspendedChasms(time) {
   });
 }
 
+function drawLevelFourZones(time) {
+  const zones = [
+    { x: 160, color: "rgba(255, 164, 96, 0.14)", label: "CANOPY ZONE" },
+    { x: 480, color: "rgba(105, 220, 218, 0.12)", label: "MIST ATRIUM" },
+    { x: 800, color: "rgba(196, 209, 99, 0.14)", label: "ROOTWALK ZONE" }
+  ];
+
+  context.save();
+  zones.forEach((zone, index) => {
+    const pulse = 0.88 + Math.sin(time / 650 + index) * 0.12;
+    const haze = context.createRadialGradient(zone.x, 250, 12, zone.x, 250, 220);
+    haze.addColorStop(0, zone.color);
+    haze.addColorStop(1, "rgba(18, 30, 24, 0)");
+    context.save();
+    context.globalAlpha = pulse;
+    context.fillStyle = haze;
+    context.fillRect(zone.x - 220, 40, 440, 430);
+    context.restore();
+
+    context.fillStyle = "rgba(222, 237, 199, 0.55)";
+    context.font = "600 9px 'Segoe UI', sans-serif";
+    context.textAlign = "center";
+    context.fillText(zone.label, zone.x, 514);
+  });
+  context.restore();
+
+  context.save();
+  context.setLineDash([3, 10]);
+  context.strokeStyle = "rgba(220, 237, 202, 0.18)";
+  context.lineWidth = 1;
+  [320, 640].forEach((edge) => {
+    context.beginPath();
+    context.moveTo(edge, 82);
+    context.lineTo(edge, 425);
+    context.stroke();
+  });
+  context.restore();
+}
+
 function drawEnvironmentalDetails() {
   context.fillStyle = "rgba(225, 238, 190, 0.55)";
   [
@@ -703,7 +771,11 @@ function updateSporePositions(time) {
   sporePositions = levelSporeSources.map((spore) => ({
     x: spore.x + Math.sin(time * spore.speed + spore.phase) * spore.amplitudeX,
     y: spore.y + Math.sin(time * spore.speed * 0.8 + spore.phase + 1.1) * spore.amplitudeY,
-    radius: spore.radius
+    radius: spore.radius,
+    zone: spore.zone || "",
+    glowColor: spore.glowColor,
+    coreColor: spore.coreColor,
+    moteColor: spore.moteColor
   }));
   sporeInterfering = false;
 
@@ -724,6 +796,7 @@ function updateRailContamination(time) {
       rail.contaminatedUntil = 0;
       rail.contaminated = false;
       rail.active = true;
+      rail.contaminationZones = [];
       return;
     }
 
@@ -731,11 +804,17 @@ function updateRailContamination(time) {
     const targetNode = nodes.find((node) => node.id === rail.targetId);
     if (!startNode || !targetNode) return;
 
-    rail.sporeContact = sporePositions.some(
+    const contactingSpores = sporePositions.filter(
       (spore) =>
         distanceToSegment(spore, startNode, targetNode) <=
         spore.radius + railCollisionMargin
     );
+    rail.sporeContact = contactingSpores.length > 0;
+    if (rail.sporeContact) {
+      rail.contaminationZones = [...new Set(
+        contactingSpores.map((spore) => spore.zone).filter(Boolean)
+      )];
+    }
     if (rail.sporeContact) rail.contaminatedUntil = time + railRecoveryDelay;
     rail.contaminated = rail.sporeContact || time < rail.contaminatedUntil;
     rail.active = !rail.contaminated;
@@ -754,14 +833,14 @@ function drawSpores(time) {
       spore.y,
       glowRadius
     );
-    glow.addColorStop(0, "rgba(221, 239, 157, 0.58)");
+    glow.addColorStop(0, spore.glowColor || "rgba(221, 239, 157, 0.58)");
     glow.addColorStop(1, "rgba(171, 210, 105, 0)");
     context.fillStyle = glow;
     context.beginPath();
     context.arc(spore.x, spore.y, glowRadius, 0, Math.PI * 2);
     context.fill();
 
-    context.fillStyle = `rgba(217, 239, 159, ${0.22 * pulse})`;
+    context.fillStyle = spore.moteColor || `rgba(217, 239, 159, ${0.22 * pulse})`;
     for (let mote = 1; mote <= 3; mote += 1) {
       context.beginPath();
       context.arc(
@@ -774,7 +853,7 @@ function drawSpores(time) {
       context.fill();
     }
 
-    context.fillStyle = "rgba(234, 245, 183, 0.86)";
+    context.fillStyle = spore.coreColor || "rgba(234, 245, 183, 0.86)";
     context.beginPath();
     context.arc(spore.x, spore.y, spore.radius * 0.55, 0, Math.PI * 2);
     context.fill();
@@ -919,6 +998,7 @@ function renderScene(time = 0) {
   drawBackground();
   drawGlasshouse();
   drawPlatforms();
+  if (currentLevel === 4) drawLevelFourZones(time);
   if (currentLevel === 3) drawSuspendedChasms(time);
   drawPlant(115, 429, 1.3, "#668f5b", "wide");
   drawPlant(348, 416, 1.05, "#7ca768", "slim");
@@ -1096,8 +1176,13 @@ function updateHud(time = performance.now()) {
       const railNames = contactingRails
         .map((rail) => `${rail.startId}–${rail.targetId}`)
         .join(", ");
-      contaminationMessage =
-        `Spores crossing ${railNames}. Affected rails are disabled until they clear.`;
+      const zoneNames = [...new Set(
+        contactingRails.flatMap((rail) => rail.contaminationZones || [])
+      )];
+      const zoneDescription = zoneNames.length > 0
+        ? `${zoneNames.join(" and ")} zone spores are crossing`
+        : "Spores are crossing";
+      contaminationMessage = `${zoneDescription} ${railNames}. Affected rails are disabled until they clear.`;
       contaminationState = "blocked";
     } else if (contaminatedRailCount > 0) {
       const railNames = contaminatedRails
@@ -1169,6 +1254,9 @@ function updateHud(time = performance.now()) {
   levelThreeButton.disabled = unlockedLevel < 3;
   levelThreeButton.textContent = unlockedLevel < 3 ? "Level 3 (Locked)" : "Level 3";
   levelThreeButton.setAttribute("aria-pressed", String(currentLevel === 3));
+  levelFourButton.disabled = unlockedLevel < 4;
+  levelFourButton.textContent = unlockedLevel < 4 ? "Level 4 (Locked)" : "Level 4";
+  levelFourButton.setAttribute("aria-pressed", String(currentLevel === 4));
   if (displayedTutorial !== tutorialInstruction) {
     tutorialOutput.value = tutorialInstruction;
     displayedTutorial = tutorialInstruction;
@@ -1211,8 +1299,8 @@ function getTutorialInstruction() {
       return "Spore drift crosses the beam. Wait until the path clears to confirm.";
     }
     return laserAlignment.aligned
-      ? currentLevel === 3
-        ? "Precisely aligned within 1.5°. Create the rail to complete this step."
+      ? currentLevel >= 3
+        ? `Precisely aligned within ${levels[currentLevel].alignmentToleranceDegrees}°. Create the rail to complete this step.`
         : "Aligned! Create the rail to complete this step."
       : "Step 3: Move the pointer onto the target node to align the beam.";
   }
@@ -1224,6 +1312,9 @@ function getTutorialInstruction() {
       }
       if (currentLevel === 3) {
         return "Level 3: Build 4 valid rails in the suspended greenhouse. Align within 1.5° and watch five spore lanes.";
+      }
+      if (currentLevel === 4) {
+        return "Level 4: Build 5 valid rails through three contamination zones. Align within 1° and time the faster spores.";
       }
       return "Step 1: Select one positive node and one negative node.";
     }
@@ -1369,7 +1460,8 @@ function confirmLaserAlignment() {
     contaminatedUntil: 0,
     sporeContact: false,
     contaminated: false,
-    active: true
+    active: true,
+    contaminationZones: []
   });
   selectedNodeIds.length = 0;
   laserAlignment.active = false;
@@ -1384,7 +1476,7 @@ function confirmLaserAlignment() {
 }
 
 function completeCurrentLevel() {
-  if (currentLevel < 3) unlockedLevel = Math.max(unlockedLevel, currentLevel + 1);
+  if (currentLevel < 4) unlockedLevel = Math.max(unlockedLevel, currentLevel + 1);
   levelComplete = true;
   laserAlignment.active = false;
   laserAlignment.aligned = false;
@@ -1395,17 +1487,19 @@ function completeCurrentLevel() {
     "",
     "The conservatory is connected!",
     "The drifting spores are outpaced!",
-    "The suspended viaducts are complete!"
+    "The suspended viaducts are complete!",
+    "The three contamination zones are bridged!"
   ][currentLevel];
   completionCopy.textContent = [
     "",
     "You built both straight, opposite-charge viaduct rails.",
     "You built three valid viaduct rails while navigating the moving spore drift.",
-    "You built four valid viaducts in the suspended-chasm greenhouse while navigating five spore lanes."
+    "You built four valid viaducts in the suspended-chasm greenhouse while navigating five spore lanes.",
+    "You built five valid rails through the faster Canopy, Atrium, and Rootwalk spore zones."
   ][currentLevel];
   restartLevelButton.textContent = `Restart Level ${currentLevel}`;
-  continueLevelButton.hidden = currentLevel >= 3;
-  if (currentLevel < 3) {
+  continueLevelButton.hidden = currentLevel >= 4;
+  if (currentLevel < 4) {
     continueLevelButton.textContent = `Continue to Level ${currentLevel + 1}`;
   }
   returnPreviousLevelButton.hidden = currentLevel === 1;
@@ -1591,6 +1685,7 @@ returnPreviousLevelButton.addEventListener("click", () => startLevel(currentLeve
 levelOneButton.addEventListener("click", () => startLevel(1));
 levelTwoButton.addEventListener("click", () => startLevel(2));
 levelThreeButton.addEventListener("click", () => startLevel(3));
+levelFourButton.addEventListener("click", () => startLevel(4));
 window.addEventListener("resize", resizeCanvas);
 resizeCanvas();
 updateHud();
