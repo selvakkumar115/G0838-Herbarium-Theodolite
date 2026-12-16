@@ -37,6 +37,7 @@ const levelOneButton = document.getElementById("level-one-button");
 const levelTwoButton = document.getElementById("level-two-button");
 const levelThreeButton = document.getElementById("level-three-button");
 const levelFourButton = document.getElementById("level-four-button");
+const levelFiveButton = document.getElementById("level-five-button");
 const completionKicker = document.getElementById("completion-kicker");
 const completionTitle = document.getElementById("completion-title");
 const completionCopy = document.getElementById("completion-copy");
@@ -65,6 +66,7 @@ if (
   !(levelTwoButton instanceof HTMLButtonElement) ||
   !(levelThreeButton instanceof HTMLButtonElement) ||
   !(levelFourButton instanceof HTMLButtonElement) ||
+  !(levelFiveButton instanceof HTMLButtonElement) ||
   !(completionKicker instanceof HTMLElement) ||
   !(completionTitle instanceof HTMLElement) ||
   !(completionCopy instanceof HTMLElement)
@@ -125,6 +127,20 @@ const levelFourNodes = [
   { id: "L4-09", charge: "positive", x: 875, y: 100, radius: 15 },
   { id: "L4-10", charge: "negative", x: 105, y: 350, radius: 15 }
 ];
+const levelFiveNodes = [
+  { id: "L5-01", charge: "positive", x: 90, y: 110, radius: 15 },
+  { id: "L5-02", charge: "negative", x: 245, y: 255, radius: 15 },
+  { id: "L5-03", charge: "positive", x: 285, y: 105, radius: 15 },
+  { id: "L5-04", charge: "negative", x: 445, y: 295, radius: 15 },
+  { id: "L5-05", charge: "positive", x: 475, y: 110, radius: 15 },
+  { id: "L5-06", charge: "negative", x: 625, y: 285, radius: 15 },
+  { id: "L5-07", charge: "positive", x: 650, y: 105, radius: 15 },
+  { id: "L5-08", charge: "negative", x: 805, y: 255, radius: 15 },
+  { id: "L5-09", charge: "positive", x: 850, y: 105, radius: 15 },
+  { id: "L5-10", charge: "negative", x: 930, y: 295, radius: 15 },
+  { id: "L5-11", charge: "positive", x: 115, y: 355, radius: 15 },
+  { id: "L5-12", charge: "negative", x: 420, y: 370, radius: 15 }
+];
 const levelTwoSporeSources = [
   { x: 480, amplitudeX: 420, y: 200, amplitudeY: 62, speed: 0.00072, phase: 0.2, radius: 9 },
   { x: 480, amplitudeX: 390, y: 320, amplitudeY: 58, speed: 0.00053, phase: 2.4, radius: 8 },
@@ -146,6 +162,29 @@ const levelFourSporeSources = [
   { x: 800, amplitudeX: 145, y: 205, amplitudeY: 45, speed: 0.0017, phase: 5.1, radius: 8, zone: "Rootwalk", glowColor: "rgba(197, 211, 109, 0.58)", coreColor: "rgba(241, 244, 173, 0.9)", moteColor: "rgba(209, 229, 126, 0.25)" },
   { x: 800, amplitudeX: 145, y: 325, amplitudeY: 42, speed: 0.00185, phase: 6.1, radius: 8, zone: "Rootwalk", glowColor: "rgba(197, 211, 109, 0.58)", coreColor: "rgba(241, 244, 173, 0.9)", moteColor: "rgba(209, 229, 126, 0.25)" }
 ];
+const levelFiveSporeSources = [
+  { x: 120, amplitudeX: 96, y: 125, amplitudeY: 46, speed: 0.00205, phase: 0.4, radius: 9, zone: "Canopy", glowColor: "rgba(255, 171, 120, 0.58)", coreColor: "rgba(255, 226, 190, 0.9)", moteColor: "rgba(255, 197, 153, 0.25)" },
+  { x: 120, amplitudeX: 92, y: 310, amplitudeY: 38, speed: 0.0023, phase: 2.2, radius: 8, zone: "Canopy", glowColor: "rgba(255, 171, 120, 0.58)", coreColor: "rgba(255, 226, 190, 0.9)", moteColor: "rgba(255, 197, 153, 0.25)" },
+  { x: 360, amplitudeX: 95, y: 150, amplitudeY: 42, speed: 0.0022, phase: 1.5, radius: 8, zone: "Glassworks", glowColor: "rgba(121, 218, 228, 0.58)", coreColor: "rgba(204, 247, 255, 0.9)", moteColor: "rgba(146, 230, 238, 0.25)" },
+  { x: 360, amplitudeX: 92, y: 330, amplitudeY: 40, speed: 0.0024, phase: 3.3, radius: 9, zone: "Glassworks", glowColor: "rgba(121, 218, 228, 0.58)", coreColor: "rgba(204, 247, 255, 0.9)", moteColor: "rgba(146, 230, 238, 0.25)" },
+  { x: 600, amplitudeX: 96, y: 125, amplitudeY: 48, speed: 0.0021, phase: 4.1, radius: 8, zone: "Fern Vault", glowColor: "rgba(146, 222, 132, 0.58)", coreColor: "rgba(215, 255, 185, 0.9)", moteColor: "rgba(174, 237, 141, 0.25)" },
+  { x: 600, amplitudeX: 90, y: 315, amplitudeY: 46, speed: 0.00245, phase: 5.4, radius: 9, zone: "Fern Vault", glowColor: "rgba(146, 222, 132, 0.58)", coreColor: "rgba(215, 255, 185, 0.9)", moteColor: "rgba(174, 237, 141, 0.25)" },
+  { x: 840, amplitudeX: 94, y: 150, amplitudeY: 42, speed: 0.00235, phase: 2.8, radius: 8, zone: "Pollen Hall", glowColor: "rgba(226, 201, 111, 0.6)", coreColor: "rgba(255, 239, 177, 0.9)", moteColor: "rgba(238, 213, 132, 0.25)" },
+  { x: 840, amplitudeX: 92, y: 325, amplitudeY: 40, speed: 0.0025, phase: 0.8, radius: 9, zone: "Pollen Hall", glowColor: "rgba(226, 201, 111, 0.6)", coreColor: "rgba(255, 239, 177, 0.9)", moteColor: "rgba(238, 213, 132, 0.25)" }
+];
+const levelFivePlatforms = [
+  { x: 0, width: 155, top: 429 },
+  { x: 205, width: 170, top: 416 },
+  { x: 420, width: 145, top: 430 },
+  { x: 620, width: 150, top: 412 },
+  { x: 830, width: 130, top: 420 }
+];
+const levelFiveChasms = [
+  { x: 155, top: 180, width: 50, bridgeY: 295 },
+  { x: 375, top: 165, width: 45, bridgeY: 270 },
+  { x: 565, top: 190, width: 55, bridgeY: 310 },
+  { x: 770, top: 170, width: 60, bridgeY: 280 }
+];
 const levels = {
   1: { nodes: levelOneNodes, requiredRails: 2, alignmentToleranceDegrees: 3, sporeSources: [] },
   2: {
@@ -165,6 +204,14 @@ const levels = {
     requiredRails: 5,
     alignmentToleranceDegrees: 1,
     sporeSources: levelFourSporeSources
+  },
+  5: {
+    nodes: levelFiveNodes,
+    requiredRails: 6,
+    alignmentToleranceDegrees: 0.75,
+    sporeSources: levelFiveSporeSources,
+    platforms: levelFivePlatforms,
+    chasms: levelFiveChasms
   }
 };
 const railCollisionMargin = 8;
@@ -391,7 +438,7 @@ function drawPlant(x, baseY, scale, leafColor, variant) {
 }
 
 function drawPlatforms() {
-  const platforms = [
+  const platforms = levels[currentLevel].platforms || [
     { x: 0, width: 218, top: 429 },
     { x: 276, width: 202, top: 416 },
     { x: 536, width: 202, top: 433 },
@@ -418,24 +465,28 @@ function drawPlatforms() {
     }
   });
 
-  [218, 478, 738].forEach((edge) => {
+  const chasms = levels[currentLevel].chasms || [
+    { x: 218, width: 58 },
+    { x: 478, width: 58 },
+    { x: 738, width: 58 }
+  ];
+  chasms.forEach((chasm) => {
     const chasmGlow = context.createLinearGradient(0, 420, 0, sceneHeight);
     chasmGlow.addColorStop(0, "rgba(184, 217, 115, 0.35)");
     chasmGlow.addColorStop(0.45, "rgba(104, 173, 135, 0.12)");
     chasmGlow.addColorStop(1, "rgba(104, 173, 135, 0)");
     context.fillStyle = chasmGlow;
-    context.fillRect(edge + 8, 420, 42, 120);
+    context.fillRect(chasm.x + 8, 420, chasm.width - 16, 120);
     context.fillStyle = "rgba(15, 25, 21, 0.72)";
-    context.fillRect(edge + 20, 420, 18, 120);
+    context.fillRect(chasm.x + chasm.width / 2 - 9, 420, 18, 120);
   });
 }
 
-function drawSuspendedChasms(time) {
-  const chasms = [
+function drawSuspendedChasms(time, chasms = [
     { x: 224, top: 178, width: 52, bridgeY: 294 },
     { x: 448, top: 166, width: 56, bridgeY: 276 },
     { x: 684, top: 182, width: 54, bridgeY: 302 }
-  ];
+  ]) {
 
   chasms.forEach((chasm, index) => {
     const depth = context.createLinearGradient(0, chasm.top, 0, 435);
@@ -516,6 +567,46 @@ function drawLevelFourZones(time) {
     context.beginPath();
     context.moveTo(edge, 82);
     context.lineTo(edge, 425);
+    context.stroke();
+  });
+  context.restore();
+}
+
+function drawLevelFiveZones(time) {
+  const zones = [
+    { x: 120, color: "rgba(255, 164, 111, 0.13)", label: "CANOPY" },
+    { x: 360, color: "rgba(99, 208, 222, 0.12)", label: "GLASSWORKS" },
+    { x: 600, color: "rgba(132, 218, 111, 0.13)", label: "FERN VAULT" },
+    { x: 840, color: "rgba(225, 195, 91, 0.14)", label: "POLLEN HALL" }
+  ];
+
+  context.save();
+  zones.forEach((zone, index) => {
+    const pulse = 0.86 + Math.sin(time / 520 + index * 1.4) * 0.14;
+    const haze = context.createRadialGradient(zone.x, 245, 10, zone.x, 245, 175);
+    haze.addColorStop(0, zone.color);
+    haze.addColorStop(1, "rgba(18, 30, 24, 0)");
+    context.save();
+    context.globalAlpha = pulse;
+    context.fillStyle = haze;
+    context.fillRect(zone.x - 175, 45, 350, 425);
+    context.restore();
+
+    context.fillStyle = "rgba(231, 240, 202, 0.62)";
+    context.font = "600 8px 'Segoe UI', sans-serif";
+    context.textAlign = "center";
+    context.fillText(zone.label, zone.x, 514);
+  });
+  context.restore();
+
+  context.save();
+  context.setLineDash([2, 8]);
+  context.strokeStyle = "rgba(226, 238, 205, 0.22)";
+  context.lineWidth = 1;
+  [240, 480, 720].forEach((edge) => {
+    context.beginPath();
+    context.moveTo(edge, 78);
+    context.lineTo(edge, 424);
     context.stroke();
   });
   context.restore();
@@ -999,7 +1090,9 @@ function renderScene(time = 0) {
   drawGlasshouse();
   drawPlatforms();
   if (currentLevel === 4) drawLevelFourZones(time);
+  if (currentLevel === 5) drawLevelFiveZones(time);
   if (currentLevel === 3) drawSuspendedChasms(time);
+  if (currentLevel === 5) drawSuspendedChasms(time, levels[5].chasms);
   drawPlant(115, 429, 1.3, "#668f5b", "wide");
   drawPlant(348, 416, 1.05, "#7ca768", "slim");
   drawPlant(645, 433, 1.2, "#719b61", "wide");
@@ -1257,6 +1350,9 @@ function updateHud(time = performance.now()) {
   levelFourButton.disabled = unlockedLevel < 4;
   levelFourButton.textContent = unlockedLevel < 4 ? "Level 4 (Locked)" : "Level 4";
   levelFourButton.setAttribute("aria-pressed", String(currentLevel === 4));
+  levelFiveButton.disabled = unlockedLevel < 5;
+  levelFiveButton.textContent = unlockedLevel < 5 ? "Level 5 (Locked)" : "Level 5";
+  levelFiveButton.setAttribute("aria-pressed", String(currentLevel === 5));
   if (displayedTutorial !== tutorialInstruction) {
     tutorialOutput.value = tutorialInstruction;
     displayedTutorial = tutorialInstruction;
@@ -1315,6 +1411,9 @@ function getTutorialInstruction() {
       }
       if (currentLevel === 4) {
         return "Level 4: Build 5 valid rails through three contamination zones. Align within 1° and time the faster spores.";
+      }
+      if (currentLevel === 5) {
+        return "Final level: Build 6 rails across four spore zones. Align within 0.75° and bridge four suspended chasms.";
       }
       return "Step 1: Select one positive node and one negative node.";
     }
@@ -1476,7 +1575,7 @@ function confirmLaserAlignment() {
 }
 
 function completeCurrentLevel() {
-  if (currentLevel < 4) unlockedLevel = Math.max(unlockedLevel, currentLevel + 1);
+  if (currentLevel < 5) unlockedLevel = Math.max(unlockedLevel, currentLevel + 1);
   levelComplete = true;
   laserAlignment.active = false;
   laserAlignment.aligned = false;
@@ -1488,18 +1587,20 @@ function completeCurrentLevel() {
     "The conservatory is connected!",
     "The drifting spores are outpaced!",
     "The suspended viaducts are complete!",
-    "The three contamination zones are bridged!"
+    "The three contamination zones are bridged!",
+    "The final viaduct blooms!"
   ][currentLevel];
   completionCopy.textContent = [
     "",
     "You built both straight, opposite-charge viaduct rails.",
     "You built three valid viaduct rails while navigating the moving spore drift.",
     "You built four valid viaducts in the suspended-chasm greenhouse while navigating five spore lanes.",
-    "You built five valid rails through the faster Canopy, Atrium, and Rootwalk spore zones."
+    "You built five valid rails through the faster Canopy, Atrium, and Rootwalk spore zones.",
+    "You built six rails through four fast spore zones and bridged every suspended chasm."
   ][currentLevel];
   restartLevelButton.textContent = `Restart Level ${currentLevel}`;
-  continueLevelButton.hidden = currentLevel >= 4;
-  if (currentLevel < 4) {
+  continueLevelButton.hidden = currentLevel >= 5;
+  if (currentLevel < 5) {
     continueLevelButton.textContent = `Continue to Level ${currentLevel + 1}`;
   }
   returnPreviousLevelButton.hidden = currentLevel === 1;
@@ -1686,6 +1787,7 @@ levelOneButton.addEventListener("click", () => startLevel(1));
 levelTwoButton.addEventListener("click", () => startLevel(2));
 levelThreeButton.addEventListener("click", () => startLevel(3));
 levelFourButton.addEventListener("click", () => startLevel(4));
+levelFiveButton.addEventListener("click", () => startLevel(5));
 window.addEventListener("resize", resizeCanvas);
 resizeCanvas();
 updateHud();
