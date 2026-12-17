@@ -1,159 +1,174 @@
-# G0838 – Herbarium Theodolite
+# G0838 – HERBARIUM THEODOLITE
 
-**A 2D Stealth, Strategy and Laser Alignment Game**
+### 2D Browser-Based Stealth and Strategy Game
 
-## 1. Introduction
+**Project ID:** G0838  
+**Genre:** Strategy / Stealth  
+**Difficulty:** Medium  
+**Platform:** Web Browser  
+**Technologies:** HTML5, CSS3, JavaScript
 
-Herbarium Theodolite is a browser-based 2D game where players construct laser viaducts between charged nodes while protecting a greenhouse environment from moving spores and contamination.
+---
 
-The game combines precision, strategy, observation, and progressive challenges.
+## About the Game
 
-## 2. Game Objective
+Herbarium Theodolite is an interactive 2D game focused on precision laser alignment and strategic rail construction.
 
-The main objective is to connect charged nodes using correctly aligned laser rails while ensuring that invalid rail networks and contamination do not compromise the system.
+Players operate a theodolite system inside a greenhouse environment, connecting charged nodes to construct laser viaducts across dangerous gaps.
 
-Players must complete the objectives of all five levels.
+Moving spores and contamination create additional challenges as players progress through five levels.
 
-## 3. Technology Stack
+## Game Mechanics
 
-| Technology | Purpose |
+### 1. Player Interaction
+Players control the game character and interact with the greenhouse environment using keyboard and mouse controls.
+
+### 2. Charged Nodes
+The game contains positive and negative charged nodes. Players must consider node compatibility before constructing connections.
+
+### 3. Laser Alignment
+Players aim and align straight laser connections between selected nodes to build functional viaducts.
+
+### 4. Rail Network Validation
+The game checks connections to prevent invalid combinations of identically charged nodes within the same rail network.
+
+### 5. Spore Contamination
+Moving spores introduce hazards that can affect active rail connections and challenge the player's progress.
+
+## Level Overview
+
+| Level | Environment | Difficulty |
+|---|---|---|
+| 1 | Conservatory Basics | Beginner |
+| 2 | Spore Awakening | Easy |
+| 3 | Suspended Viaducts | Medium |
+| 4 | Contamination Protocol | Hard |
+| 5 | Grand Herbarium | Advanced |
+
+## Technical Implementation
+
+**HTML5 Canvas**
+- Creates the main game rendering area.
+- Displays game objects and interactive elements.
+- Supports the 2D game environment.
+
+**CSS3**
+- Controls layout and interface styling.
+- Provides responsive presentation.
+- Styles the game HUD and menus.
+
+**JavaScript**
+- Handles keyboard and mouse input.
+- Manages game state and level progression.
+- Implements node and rail interactions.
+- Controls animations and game updates.
+- Manages scoring and gameplay events.
+
+## User Controls
+
+| Input | Action |
 |---|---|
-| HTML5 | Game structure and Canvas |
-| CSS3 | Interface and visual styling |
-| JavaScript | Gameplay and game logic |
-| Canvas API | 2D rendering |
+| W / A / S / D | Movement |
+| Arrow Keys | Movement |
+| Mouse | Aiming and interaction |
+| Mouse Click | Node selection and connection |
+| P | Pause / Resume |
 
-## 4. Gameplay Features
+## Interface Components
 
-- Interactive greenhouse environment
-- Player movement and theodolite aiming
-- Positive and negative charged nodes
-- Straight laser alignment
-- Rail network construction
-- Charge compatibility validation
-- Moving spore hazards
-- Contamination detection
-- Score and timer display
-- Level progression
+- Main game canvas
+- Player indicator
+- Charged node indicators
+- Laser alignment display
+- Rail connection display
+- Score information
+- Level indicator
+- Timer
 - Pause and restart controls
-- Visual and audio effects
+- Game completion messages
 
-## 5. Five-Level Design
+## Development Methodology
 
-### Level 1 – Conservatory Basics
-Introduces the greenhouse, charged nodes, and basic laser connections.
+The project follows an incremental development approach.
 
-### Level 2 – Spore Awakening
-Introduces moving spores and contamination challenges.
+Each development phase introduces or improves a specific game feature. Git version control is used to track source code and documentation changes throughout development.
 
-### Level 3 – Suspended Viaducts
-Introduces more complex connections and multiple chasms.
+### Development Stages
 
-### Level 4 – Contamination Protocol
-Challenges players with advanced rail networks and increased hazards.
+1. Foundation and environment setup
+2. Player and interaction systems
+3. Charged node mechanics
+4. Laser and rail systems
+5. Gameplay validation
+6. Level design and hazards
+7. Score and interface improvements
+8. Game state and progression
+9. Visual and audio enhancements
+10. Testing and documentation
 
-### Level 5 – Grand Herbarium
-Combines the major gameplay mechanics into the final challenge.
+## Running the Project
 
-## 6. Controls
+**Requirements**
+- Modern web browser
+- Visual Studio Code (recommended)
+- Live Server extension (optional)
 
-| Input | Function |
-|---|---|
-| WASD | Player movement |
-| Arrow Keys | Player movement |
-| Mouse | Aim and interact |
-| Mouse Click | Select or connect nodes |
-| P | Pause or resume |
+**Steps**
+1. Download or clone the repository.
+2. Open the folder in Visual Studio Code.
+3. Locate `index.html`.
+4. Open it in a browser or use Live Server.
+5. Begin playing.
 
-## 7. Development Roadmap
-
-The project is organized into 20 development phases:
-
-1. Initial project setup
-2. Greenhouse environment
-3. Player movement and controls
-4. Charged node system
-5. Node selection
-6. Laser aiming
-7. Rail connections
-8. Charge validation
-9. Level 1 implementation
-10. Level 2 and spore system
-11. Contamination detection
-12. Level 3 implementation
-13. Level 4 implementation
-14. Level 5 implementation
-15. Score and HUD improvements
-16. Pause and restart functionality
-17. Level progression
-18. Audio and visual polish
-19. Bug fixing and gameplay balancing
-20. Final testing and documentation
-
-## 8. Project Structure
+## Source Code Structure
 
 ```text
 G0838-Herbarium-Theodolite/
+│
 ├── index.html
 ├── style.css
 ├── game.js
 ├── README.md
+│
 └── assets/
     ├── images/
     └── audio/
 ```
 
-## 9. Installation and Execution
+## Quality Assurance
 
-1. Clone the GitHub repository.
-2. Open the project directory in Visual Studio Code.
-3. Open `index.html` in a browser.
-4. Alternatively, run the project using VS Code Live Server.
-5. Start the game and explore the available levels.
+The following areas should be verified before final submission:
 
-## 10. Testing Checklist
+- Canvas rendering and resizing
+- Keyboard and mouse input
+- Node selection and laser alignment
+- Charge compatibility rules
+- Spore movement and contamination
+- Score and timer behavior
+- Level unlocking and progression
+- Pause and restart behavior
+- Completion and restart states
 
-- [ ] Game loads correctly.
-- [ ] Player movement works.
-- [ ] Node selection works.
-- [ ] Laser alignment works.
-- [ ] Invalid connections are prevented.
-- [ ] Spore hazards function correctly.
-- [ ] Contamination mechanics work.
-- [ ] All five levels can be accessed through progression.
-- [ ] Pause and restart work correctly.
-- [ ] Final level completion works.
+## Educational Value
 
-## 11. Learning Outcomes
+This project provides practical experience in:
 
-This project demonstrates:
+- Interactive web application development
+- JavaScript programming
+- 2D graphics and Canvas rendering
+- Game mechanics and collision detection
+- Event-driven programming
+- State management
+- Version control using Git and GitHub
 
-- HTML5 Canvas game development
-- JavaScript event handling
-- 2D rendering and animation
-- Collision and interaction logic
-- Game state management
-- Level design and progression
-- Git and GitHub version control
+## GitHub Repository
 
-## 12. Repository Information
+https://github.com/selvakkumar115/G0838-Herbarium-Theodolite
 
-**Project ID:** G0838
+## Final Note
 
-**Project Name:** Herbarium Theodolite
-
-**Category:** 2D Stealth / Strategy
-
-**Development:** HTML, CSS and JavaScript
-
-**Repository:** https://github.com/selvakkumar115/G0838-Herbarium-Theodolite
-
-## 13. Conclusion
-
-Herbarium Theodolite combines laser alignment, strategic rail construction, charged-node management, and spore avoidance into a five-level browser gaming experience.
+Herbarium Theodolite demonstrates how browser technologies can be used to develop an interactive 2D strategy game with multiple levels, dynamic hazards, and precision-based gameplay.
 
 **Align the light. Protect the herbarium. Complete the challenge.**
-
----
 
 **Developed by Selvakkumar TK**
