@@ -37,6 +37,7 @@ const pauseOverlay = document.getElementById("game-paused");
 const restartLevelButton = document.getElementById("restart-level");
 const restartCurrentLevelButton = document.getElementById("restart-current-level");
 const pauseResumeButton = document.getElementById("pause-resume");
+const soundToggleButton = document.getElementById("sound-toggle");
 const continueLevelButton = document.getElementById("continue-level");
 const returnPreviousLevelButton = document.getElementById("return-previous-level");
 const levelOneButton = document.getElementById("level-one-button");
@@ -72,6 +73,7 @@ if (
   !(restartLevelButton instanceof HTMLButtonElement) ||
   !(restartCurrentLevelButton instanceof HTMLButtonElement) ||
   !(pauseResumeButton instanceof HTMLButtonElement) ||
+  !(soundToggleButton instanceof HTMLButtonElement) ||
   !(continueLevelButton instanceof HTMLButtonElement) ||
   !(returnPreviousLevelButton instanceof HTMLButtonElement) ||
   !(levelOneButton instanceof HTMLButtonElement) ||
@@ -1602,6 +1604,11 @@ function beginLaserAlignment() {
     interactionMessage = validation.message;
     alignmentMessage = validation.message;
   }
+
+  // Recompute alignment immediately against the current angle so the
+  // Confirm Alignment button reflects reality right away, even before
+  // the pointer moves again.
+  laserAlignment.aligned = isLaserAligned();
 }
 
 function confirmLaserAlignment() {
@@ -1779,6 +1786,17 @@ function gameLoop(time) {
     updateRailContamination(gameClock);
     updatePlayer(deltaTime);
   }
+
+  // FIX: Recompute laser alignment every frame (not only inside the
+  // pointermove handler). Without this, `laserAlignment.aligned` could
+  // stay stale/false whenever the mouse wasn't actively moving right
+  // after the theodolite was activated, which kept the Confirm
+  // Alignment / Create Rail button permanently disabled even when the
+  // beam was geometrically aligned with the target node.
+  if (laserAlignment.active) {
+    laserAlignment.aligned = isLaserAligned();
+  }
+
   updateHud(gameClock);
   renderScene(gameClock);
   requestAnimationFrame(gameLoop);
